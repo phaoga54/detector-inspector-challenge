@@ -54,5 +54,18 @@ describe("Reading the tables of a page", () => {
         { headers: ["Mark", "Athlete"], rows: [["1.46 m", "Nancy Voorhees"]] },
       ]);
     });
+
+    it("keeps the rows of a table apart from the rows of a table inside it", () => {
+      const html = `
+        <table>
+          <tr><th>Layout</th></tr>
+          <tr><td>${dataTable}</td></tr>
+        </table>`;
+      const [outer, inner] = readTables(html);
+
+      expect(outer?.headers).toEqual(["Layout"]);
+      expect(outer?.rows).toHaveLength(1);
+      expect(inner).toEqual({ headers: ["Mark"], rows: [["1.46 m"]] });
+    });
   });
 });
