@@ -20,7 +20,10 @@ export function readTables(html: string): Table[] {
     $(table)
       .find("tr")
       .toArray()
-      .filter((row) => $(row).closest("table").is(table));
+      .filter((row) => $(row).closest("table").is(table))
+      // Wikipedia leaves an empty <tr> after some header rows. It shows
+      // nothing on the page, so it is not a row of the table.
+      .filter((row) => $(row).children("th, td").length > 0);
 
   // A header row is made only of header cells. A body row may start with
   // one too (<th scope="row">), so one header cell is not enough.
