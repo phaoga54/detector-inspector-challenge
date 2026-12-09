@@ -211,4 +211,13 @@ describe("Reading a number from a table cell", () => {
   ])("the power of a unit may be written as a plain 2 or 3: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  // "5½" is five and a half. Reading it as 5 would be wrong, and fractions
+  // are rare enough in tables not to be worth supporting.
+  it.each([["5½"], ["5¼ in"], ["1²"]])(
+    "a fraction or raised digit right after the number makes the cell unreadable: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
