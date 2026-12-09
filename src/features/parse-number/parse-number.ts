@@ -74,6 +74,9 @@ const SCALE_WORDS: Record<string, number> = {
 // a scale, as in "£5m".
 const SCALE_LETTERS_AFTER_MONEY: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 };
 
+// "am", "PM", "p.m.": what makes a time a time of day.
+const AM_OR_PM = /^\s*[ap]\.?m\b/i;
+
 // English month names, in full or shortened, with an optional full stop.
 const MONTH =
   /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
@@ -96,9 +99,8 @@ export function parseNumber(cellText: string): number | null {
     string
   >;
   if (!isUnit(unit!)) return null;
-  // A time carries its own units. A word after it changes what it means:
   // "12:30:00 pm" is a time of day, not a duration.
-  if (number!.includes(":") && /\p{L}/u.test(unit!)) return null;
+  if (number!.includes(":") && AM_OR_PM.test(unit!)) return null;
   // Two minus signs are not a negative number written twice.
   if (minusBefore && minusAfter) return null;
 
