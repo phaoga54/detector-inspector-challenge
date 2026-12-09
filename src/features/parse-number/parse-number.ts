@@ -41,15 +41,34 @@ export function parseNumber(cellText: string): number | null {
   return minus ? -value : value;
 }
 
-/** Writes the cell the way the rules above expect to find it. */
+/** Removes the parts of a cell that are not part of its value. */
 function tidy(cellText: string): string {
   return (
-    cellText
+    withoutBrackets(cellText)
       // Wikipedia writes negative numbers with the typographic minus sign
       // "−" (U+2212), which JavaScript does not read as a minus.
-      .replaceAll("−", "-")
+      .replaceAll("\u2212", "-")
       // Line breaks and non-breaking spaces all become one plain space.
       .replace(/\s+/g, " ")
       .trim()
   );
+}
+
+/**
+ * Removes "(...)" with everything inside it.
+ *
+ * Round brackets hold a second way of writing the same value, such as the
+ * imperial conversion in "1.485 m (4 ft 10+1⁄4 in)". Left in, their digits
+ * would be read as part of the cell.
+ */
+function withoutBrackets(text: string): string {
+  // Each pass removes the innermost brackets, so the loop ends when brackets
+  // inside brackets have all gone.
+  const innermost = /\([^()]*\)/g;
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(innermost, " ");
+  } while (text !== previous);
+  return text;
 }
