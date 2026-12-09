@@ -55,16 +55,17 @@ function tidy(cellText: string): string {
 }
 
 /**
- * Removes "(...)" with everything inside it.
+ * Removes "(...)" and "[...]" with everything inside them.
  *
  * Round brackets hold a second way of writing the same value, such as the
- * imperial conversion in "1.485 m (4 ft 10+1⁄4 in)". Left in, their digits
- * would be read as part of the cell.
+ * imperial conversion in "1.485 m (4 ft 10+1⁄4 in)". Square brackets hold
+ * footnote markers such as "[13]". Left in, their digits would be read as
+ * part of the cell, and a cell holding only "[97]" would be plotted as 97.
  */
 function withoutBrackets(text: string): string {
   // Each pass removes the innermost brackets, so the loop ends when brackets
   // inside brackets have all gone.
-  const innermost = /\([^()]*\)/g;
+  const innermost = /\([^()]*\)|\[[^[\]]*\]/g;
   let previous: string;
   do {
     previous = text;
