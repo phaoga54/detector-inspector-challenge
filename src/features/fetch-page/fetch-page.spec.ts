@@ -135,5 +135,27 @@ describe("Fetching the page at a URL", () => {
 
       expect(await fetchPage(url)).toBe("<th>Größe</th>");
     });
+
+    it("follows the character set named at the top of the page", async () => {
+      const url = await serverThat((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html" });
+        response.end(latin1('<meta charset="iso-8859-1"><th>Größe</th>'));
+      });
+
+      expect(await fetchPage(url)).toContain("<th>Größe</th>");
+    });
+
+    it("follows the older way of naming it at the top of the page", async () => {
+      const url = await serverThat((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html" });
+        response.end(
+          latin1(
+            '<meta http-equiv="Content-Type" content="text/html; charset=windows-1252"><th>Größe</th>',
+          ),
+        );
+      });
+
+      expect(await fetchPage(url)).toContain("<th>Größe</th>");
+    });
   });
 });
