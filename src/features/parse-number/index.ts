@@ -1,2 +1,1 @@
-export { parseNumber } from "./parse-number";
-export { unitOf } from "./parse-number";
+export { parseNumber, unitOf } from "./parse-number";
