@@ -194,4 +194,11 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it.each([
+    ["9,984,670 km²", 9984670],
+    ["12 m³/s", 12],
+  ])("a unit may be squared or cubed: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
