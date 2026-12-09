@@ -192,13 +192,6 @@ describe("Drawing the graph of a column", () => {
   });
 
   describe("labels the row axis so a point can be traced back to its row", () => {
-    const rowLabelsOf = (rowCount: number) => {
-      const $ = drawingOf("Mark", Array(rowCount).fill(1.5));
-      return $("text.row-label")
-        .toArray()
-        .map((label) => ({ text: $(label).text(), x: Number($(label).attr("x")) }));
-    };
-
     it("numbers the rows from 1, each label under its own point", () => {
       const $ = drawingOf("Mark", [1.46, 1.485, 1.524]);
       const labels = $("text.row-label")

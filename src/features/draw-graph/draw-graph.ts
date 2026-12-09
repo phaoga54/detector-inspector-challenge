@@ -51,6 +51,7 @@ export function drawGraph(column: NumericColumn): string {
     `<rect width="100%" height="100%" fill="white"/>`,
     `<text class="title" x="${WIDTH / 2}" y="36" text-anchor="middle" font-size="22" font-weight="bold">${escapeXml(column.header)}</text>`,
     ...valueAxis(scale),
+    ...rowAxis(scale, column.values.length),
     ...unbrokenRuns(places).map(
       (run) =>
         `<polyline class="line" points="${run.map(({ x, y }) => `${x},${y}`).join(" ")}" fill="none" stroke="${LINE_COLOUR}" stroke-width="2"/>`,
@@ -119,6 +120,18 @@ function valueAxis({ lowest, highest, yOf }: Scale): string[] {
     `<line class="grid" x1="${PLOT.left}" y1="${yOf(value)}" x2="${PLOT.right}" y2="${yOf(value)}" stroke="${GRID_COLOUR}"/>`,
     `<text class="value-label" x="${PLOT.left - 10}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${formatValue(value, decimals)}</text>`,
   ]);
+}
+
+/** Row numbers under the plot, counted from 1 as a reader counts them. */
+function rowAxis({ xOf }: Scale, rowCount: number): string[] {
+  const rows = Array.from({ length: rowCount }, (_, index) => index + 1);
+  return [
+    ...rows.map(
+      (row) =>
+        `<text class="row-label" x="${xOf(row - 1)}" y="${PLOT.bottom + 22}" text-anchor="middle" font-size="13">${row}</text>`,
+    ),
+    `<text class="row-axis-title" x="${(PLOT.left + PLOT.right) / 2}" y="${HEIGHT - 12}" text-anchor="middle" font-size="14">Row in the table</text>`,
+  ];
 }
 
 /**
