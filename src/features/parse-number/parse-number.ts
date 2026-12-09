@@ -1,5 +1,5 @@
 // ".371" counts: sports tables drop the leading zero.
-const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)$/;
+const NUMBER = /^-?([\d,]+(\.\d+)?|\.\d+)$/;
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
@@ -7,7 +7,7 @@ const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)$/;
  */
 export function parseNumber(cellText: string): number | null {
   const text = tidy(cellText);
-  return NUMBER.test(text) ? Number(text) : null;
+  return NUMBER.test(text) ? Number(text.replaceAll(",", "")) : null;
 }
 
 /** Writes the cell the way the rules below expect to find it. */
