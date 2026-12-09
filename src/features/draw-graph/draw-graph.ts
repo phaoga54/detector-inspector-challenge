@@ -4,8 +4,16 @@ const WIDTH = 960;
 const HEIGHT = 540;
 
 // The rectangle the values are drawn in. The space around it holds the
-// title and the axis labels.
-const PLOT = { left: 90, right: WIDTH - 30, top: 60, bottom: HEIGHT - 60 };
+// title and the axis labels. Its left edge is not fixed: it moves right
+// when the value labels need more room (see leftEdgeFor).
+const PLOT = { right: WIDTH - 30, top: 60, bottom: HEIGHT - 60 };
+const NARROWEST_LEFT_MARGIN = 90;
+
+// The room one character of a value label is given, and the gap between a
+// label and the plot. There are no font measurements to go by, so the width
+// is a generous estimate for digits at this size.
+const LABEL_CHARACTER_WIDTH = 8;
+const LABEL_GAP = 10;
 
 const LINE_COLOUR = "#1f77b4";
 const GRID_COLOUR = "#dddddd";
@@ -38,6 +46,10 @@ interface Scale {
   levels: number[];
   /** How far apart the levels are; 0 when all values are the same. */
   step: number;
+  /** The labels of the levels, in the same order. */
+  labels: string[];
+  /** Where the plot begins, to the right of the longest label. */
+  left: number;
   xOf(row: number): number;
   yOf(value: number): number;
 }
@@ -97,17 +109,24 @@ function scaleFor(values: (number | null)[]): Scale {
   const top = step === 0 ? highest : Math.ceil(highest / step - ROUNDING_SLACK) * step;
   const levelCount = step === 0 ? 1 : Math.round((top - bottom) / step) + 1;
 
+  const levels = Array.from({ length: levelCount }, (_, index) => top - index * step);
+  const decimals = decimalsToTellApart(step);
+  const labels = levels.map((level) => formatValue(level, decimals));
+  const left = leftEdgeFor(labels);
+
   return {
-    levels: Array.from({ length: levelCount }, (_, index) => top - index * step),
+    levels,
     step,
+    labels,
+    left,
     // With one row there is no distance between rows, and with equal values
     // there is no distance between heights. Dividing by that zero would
     // place nothing, so such a column is drawn in the middle instead.
     xOf: (row) =>
       rounded(
         values.length === 1
-          ? (PLOT.left + PLOT.right) / 2
-          : PLOT.left + (row * (PLOT.right - PLOT.left)) / (values.length - 1),
+          ? (left + PLOT.right) / 2
+          : left + (row * (PLOT.right - left)) / (values.length - 1),
       ),
     // SVG counts y from the top, so a larger value gets a smaller y.
     yOf: (value) =>
@@ -131,24 +150,31 @@ function roundStep(distance: number): number {
   return (multiple ?? 10) * powerOfTen;
 }
 
-/** Level lines across the plot, each labelled with its value, top first. */
-function valueAxis({ levels, step, yOf }: Scale): string[] {
-  const decimals = decimalsToTellApart(step);
+/**
+ * Finds where the plot can begin so that the longest value label fits to
+ * its left. "10,000,000,000" needs more room than "2.2".
+ */
+function leftEdgeFor(labels: string[]): number {
+  const longest = Math.max(...labels.map((label) => label.length));
+  return Math.max(NARROWEST_LEFT_MARGIN, longest * LABEL_CHARACTER_WIDTH + LABEL_GAP);
+}
 
-  return levels.flatMap((value) => [
-    `<line class="grid" x1="${PLOT.left}" y1="${yOf(value)}" x2="${PLOT.right}" y2="${yOf(value)}" stroke="${GRID_COLOUR}"/>`,
-    `<text class="value-label" x="${PLOT.left - 10}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${formatValue(value, decimals)}</text>`,
+/** Level lines across the plot, each labelled with its value, top first. */
+function valueAxis({ levels, labels, left, yOf }: Scale): string[] {
+  return levels.flatMap((value, index) => [
+    `<line class="grid" x1="${left}" y1="${yOf(value)}" x2="${PLOT.right}" y2="${yOf(value)}" stroke="${GRID_COLOUR}"/>`,
+    `<text class="value-label" x="${left - LABEL_GAP}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${labels[index]}</text>`,
   ]);
 }
 
 /** Row numbers under the plot, counted from 1 as a reader counts them. */
-function rowAxis({ xOf }: Scale, rowCount: number): string[] {
+function rowAxis({ xOf, left }: Scale, rowCount: number): string[] {
   return [
     ...labelledRows(rowCount).map(
       (row) =>
         `<text class="row-label" x="${xOf(row - 1)}" y="${PLOT.bottom + 22}" text-anchor="middle" font-size="13">${row}</text>`,
     ),
-    `<text class="row-axis-title" x="${(PLOT.left + PLOT.right) / 2}" y="${HEIGHT - 12}" text-anchor="middle" font-size="14">Row in the table</text>`,
+    `<text class="row-axis-title" x="${(left + PLOT.right) / 2}" y="${HEIGHT - 12}" text-anchor="middle" font-size="14">Row in the table</text>`,
   ];
 }
 
