@@ -32,9 +32,12 @@ const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 // Anything may follow the number here; isUnit() decides whether it is a unit.
 const UNIT = ".*";
 
-// The 2 or 3 of "km2" and "m3": a digit right after the letters of a unit,
-// with no letter or digit after it.
-const POWER_AFTER_UNIT = /(?<=\p{L})[23](?![\p{L}\p{N}])/gu;
+// The 2 or 3 of "km2", "m3" and "km²": a plain or raised digit right after
+// the letters of a unit, with no letter or digit after it.
+const POWER_AFTER_UNIT = /(?<=\p{L})[23\u00b2\u00b3](?![\p{L}\p{N}])/gu;
+
+// Any character Unicode classes as a number: digits, but also "½" and "²".
+const ANY_NUMERAL = /\p{N}/u;
 
 // A hyphen or any of the longer dashes, after optional spaces.
 const STARTS_WITH_DASH = /^\s*\p{Pd}/u;
@@ -74,8 +77,9 @@ export function parseNumber(cellText: string): number | null {
  */
 function isUnit(textAfterNumber: string): boolean {
   // A second number in the cell would change the value if it were read, as
-  // in "1,5" or "5 ft 10 in". The power of a unit is not a second number.
-  if (/\d/.test(textAfterNumber.replace(POWER_AFTER_UNIT, ""))) return false;
+  // in "1,5", "5 ft 10 in" or "5½". The power of a unit is not a second
+  // number.
+  if (ANY_NUMERAL.test(textAfterNumber.replace(POWER_AFTER_UNIT, ""))) return false;
 
   // "2019–" and "1999–present" are ranges whose end is missing or in words.
   if (STARTS_WITH_DASH.test(textAfterNumber)) return false;
