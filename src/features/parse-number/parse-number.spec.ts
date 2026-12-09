@@ -77,4 +77,15 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it.each([
+    ["$1,200", 1200],
+    ["€5", 5],
+    ["+0.4", 0.4],
+    ["~5", 5],
+    [">0.79", 0.79],
+    ["≈ 12", 12],
+  ])("a symbol before the number is ignored: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
