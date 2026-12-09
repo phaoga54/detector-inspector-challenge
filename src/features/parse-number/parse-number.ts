@@ -1,20 +1,42 @@
+/**
+ * The shape of a cell that holds one value:
+ *
+ *     number  [unit]
+ *     1.46      m
+ *     45        %
+ *
+ * The whole cell must fit this shape.
+ */
+
+const MINUS = "-?";
+
 // A comma must group exactly three digits. "1,5" may be a decimal comma or
 // a typo; it is not 15.
 const WHOLE_PART = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
 
 // ".371" counts: sports tables drop the leading zero.
-const NUMBER = new RegExp(`^-?(${WHOLE_PART}(\\.\\d+)?|\\.\\d+)$`);
+const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
+
+// A unit holds no further digit. A second number in the cell would change
+// the value if it were read, as in "1,5" or "5 ft 10 in".
+const UNIT = "\\D*";
+
+const VALUE_SHAPE = new RegExp(`^(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
  * cell holds no value.
  */
 export function parseNumber(cellText: string): number | null {
-  const text = tidy(cellText);
-  return NUMBER.test(text) ? Number(text.replaceAll(",", "")) : null;
+  const match = tidy(cellText).match(VALUE_SHAPE);
+  if (match === null) return null;
+
+  const { minus, number } = match.groups as Record<string, string>;
+  const value = Number(number!.replaceAll(",", ""));
+  return minus ? -value : value;
 }
 
-/** Writes the cell the way the rules below expect to find it. */
+/** Writes the cell the way the rules above expect to find it. */
 function tidy(cellText: string): string {
   return (
     cellText
