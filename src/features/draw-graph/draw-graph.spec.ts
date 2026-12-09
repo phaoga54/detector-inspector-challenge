@@ -291,4 +291,15 @@ describe("Drawing the graph of a column", () => {
 
     expect($("text.title").text()).toBe("Mark");
   });
+
+  // A number without a unit is half a statement: 2.09 what? 10,518 what?
+  describe("says what the values are measured in", () => {
+    it.each([
+      ["Mark", "m", "Mark (m)"],
+      ["Time", "seconds", "Time (seconds)"],
+      ["Budget", "US$", "Budget (US$)"],
+    ])("adds the unit to the title: %j in %j → %j", (header, unit, title) => {
+      expect(drawingOf(header, [1, 2], unit)("text.title").text()).toBe(title);
+    });
+  });
 });
