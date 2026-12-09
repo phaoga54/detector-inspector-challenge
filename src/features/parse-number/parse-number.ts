@@ -29,10 +29,12 @@ const WHOLE_PART = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
 // ".371" counts: sports tables drop the leading zero.
 const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 
-// Anything without a digit may follow the number here; isUnit() decides
-// whether it is a unit. A second number in the cell would change the value
-// if it were read, as in "1,5" or "5 ft 10 in".
-const UNIT = "\\D*";
+// Anything may follow the number here; isUnit() decides whether it is a unit.
+const UNIT = ".*";
+
+// The 2 or 3 of "km2" and "m3": a digit right after the letters of a unit,
+// with no letter or digit after it.
+const POWER_AFTER_UNIT = /(?<=\p{L})[23](?![\p{L}\p{N}])/gu;
 
 // A hyphen or any of the longer dashes, after optional spaces.
 const STARTS_WITH_DASH = /^\s*\p{Pd}/u;
@@ -71,6 +73,10 @@ export function parseNumber(cellText: string): number | null {
  * "2001: A Space Odyssey". The one word must not be a month name.
  */
 function isUnit(textAfterNumber: string): boolean {
+  // A second number in the cell would change the value if it were read, as
+  // in "1,5" or "5 ft 10 in". The power of a unit is not a second number.
+  if (/\d/.test(textAfterNumber.replace(POWER_AFTER_UNIT, ""))) return false;
+
   // "2019–" and "1999–present" are ranges whose end is missing or in words.
   if (STARTS_WITH_DASH.test(textAfterNumber)) return false;
 
