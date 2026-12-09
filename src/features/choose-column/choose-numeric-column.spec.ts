@@ -165,4 +165,28 @@ describe("Choosing the numeric column to plot", () => {
 
     expect(chooseNumericColumn([measurements])?.header).toBe("Goals");
   });
+
+  // German, Dutch or Spanish pages group thousands with a point: "562.764"
+  // is more than half a million. One cell cannot show which way it is
+  // written, but a column can: "3.782.202" is not a number in the English
+  // way. Once a column shows it, every reading of its other cells is wrong.
+  describe("does not choose a column written the European way", () => {
+    it("skips a column in which a cell has several groups joined by points", () => {
+      const germanCities = table(
+        ["Stadt", "Einwohnerzahl"],
+        ["Berlin", "3.782.202"],
+        ["Bielefeld", "338.332"],
+        ["Bonn", "335.789"],
+        ["Münster", "322.904"],
+      );
+
+      expect(chooseNumericColumn([germanCities])).toBeNull();
+    });
+
+    it("skips a column in which a cell has a decimal comma after a point", () => {
+      const prices = table(["Preis"], ["1.234,50"], ["999.5"], ["875.25"], ["120.75"]);
+
+      expect(chooseNumericColumn([prices])).toBeNull();
+    });
+  });
 });
