@@ -1,20 +1,43 @@
 // Wikipedia turns away requests that do not name the program making them.
 const USER_AGENT = "wikipedia-table-plotter/0.1 (coding challenge)";
 
+// Long enough for a slow connection, short enough that the user is not left
+// looking at a program that seems to have stopped.
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+interface Options {
+  /** How long to wait for the whole page. The tests ask for less. */
+  timeoutMs?: number;
+}
+
 /**
  * Takes what the user typed and returns the HTML of that page.
+ *
+ * Every way of failing to get the page is thrown as an Error whose message
+ * is written for the user, because the program prints it as it is.
  */
-export async function fetchPage(input: string): Promise<string> {
+export async function fetchPage(input: string, options: Options = {}): Promise<string> {
   const url = webAddressFrom(input);
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  // One limit for the whole page: the answer and everything after it.
+  const signal = AbortSignal.timeout(timeoutMs);
+
+  // fetch reports its failures in technical terms that differ between
+  // systems ("fetch failed", "terminated"). Each is replaced by a message
+  // that says what the user can do.
+  const explain = (error: unknown, otherwise: string) =>
+    new Error(
+      isTimeout(error) ? `${url.host} did not answer within ${timeoutMs / 1000} seconds.` : otherwise,
+    );
 
   let response: Response;
   try {
-    response = await fetch(url, { headers: { "user-agent": USER_AGENT } });
-  } catch {
-    // fetch reports a refused connection and an unknown host in technical
-    // terms that differ between systems. The user can act on the same
-    // advice in both cases.
-    throw new Error(`Could not reach ${url.host}. Check the address and your internet connection.`);
+    response = await fetch(url, { headers: { "user-agent": USER_AGENT }, signal });
+  } catch (error) {
+    throw explain(
+      error,
+      `Could not reach ${url.host}. Check the address and your internet connection.`,
+    );
   }
 
   if (!response.ok) {
@@ -25,12 +48,20 @@ export async function fetchPage(input: string): Promise<string> {
 
   try {
     return await response.text();
-  } catch {
+  } catch (error) {
     // The headers arrived, the rest did not.
-    throw new Error(
+    throw explain(
+      error,
       `The connection to ${url.host} was lost before the whole page arrived. Try again.`,
     );
   }
+}
+
+// The error is recognised by its name, not with "instanceof Error": an
+// error made inside Node's own code is not always an instance of the Error
+// the calling code sees, for example under a test runner.
+function isTimeout(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "name" in error && error.name === "TimeoutError";
 }
 
 /**
