@@ -6,7 +6,12 @@
  *                1.46      m
  *                45        %
  *
- * The whole cell must fit this shape.
+ * The whole cell must fit this shape. That is what keeps out everything that
+ * merely contains a number: "20 May 1922" and "1922–1925" have digits where
+ * the unit should be, and "Apollo 11" has letters where the symbol should be.
+ *
+ * When a cell could be read in two ways, it does not fit. A missing point on
+ * the graph is visible and honest; a wrong point is neither.
  */
 
 // The letters of a currency code count as part of the symbol only when the
@@ -26,21 +31,23 @@ const MINUS = "-?";
 // a typo; it is not 15.
 const WHOLE_PART = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
 
+// Minutes and seconds are two digits below 60.
+const SIXTIETH = "[0-5]\\d";
+
 // A time: "2:01:39" or "3:43.13". With only two parts it must have a
 // fraction of a second, because "16:10" and "10:12" are written the same
 // way for a ratio and a time of day.
-// Minutes and seconds are two digits below 60.
-const SIXTIETH = "[0-5]\\d";
 const TIME = `\\d+(?::${SIXTIETH}:${SIXTIETH}(?:\\.\\d+)?|:${SIXTIETH}\\.\\d+)`;
 
-// ".371" counts: sports tables drop the leading zero. TIME comes first so
-// that "2:01:39" is read whole, not as a 2 followed by something else.
+// ".371" counts: sports tables drop the leading zero.
 const DECIMAL = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 
 // "1.2e3" is 1.2 × 10³. Without this the "e3" would pass for a unit, and
 // the cell would be plotted as 1.2.
 const EXPONENT = "(?:[eE][+\\-]?\\d+)?";
 
+// TIME comes first so that "2:01:39" is read whole, not as a 2 followed by
+// something else.
 const NUMBER = `(?:${TIME}|${DECIMAL}${EXPONENT})`;
 
 // Anything may follow the number here; isUnit() decides whether it is a unit.
