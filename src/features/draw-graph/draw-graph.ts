@@ -111,8 +111,13 @@ function valueAxis({ lowest, highest, yOf }: Scale): string[] {
 
   return levels.flatMap((value) => [
     `<line class="grid" x1="${PLOT.left}" y1="${yOf(value)}" x2="${PLOT.right}" y2="${yOf(value)}" stroke="${GRID_COLOUR}"/>`,
-    `<text class="value-label" x="${PLOT.left - 10}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${value}</text>`,
+    `<text class="value-label" x="${PLOT.left - 10}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${formatValue(value)}</text>`,
   ]);
+}
+
+// "8,232,000,000", and at most three decimals.
+function formatValue(value: number): string {
+  return value.toLocaleString("en-US");
 }
 
 /**
