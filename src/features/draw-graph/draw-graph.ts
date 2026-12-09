@@ -22,13 +22,17 @@ interface Point {
  * mechanical step.
  */
 export function drawGraph(column: NumericColumn): string {
-  const points = placePoints(column.values).filter((place) => place !== null);
+  const places = placePoints(column.values);
+  const points = places.filter((place) => place !== null);
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="Helvetica, Arial, sans-serif">`,
     `<rect width="100%" height="100%" fill="white"/>`,
     `<text class="title" x="${WIDTH / 2}" y="36" text-anchor="middle" font-size="22" font-weight="bold">${escapeXml(column.header)}</text>`,
-    `<polyline class="line" points="${points.map(({ x, y }) => `${x},${y}`).join(" ")}" fill="none" stroke="${LINE_COLOUR}" stroke-width="2"/>`,
+    ...unbrokenRuns(places).map(
+      (run) =>
+        `<polyline class="line" points="${run.map(({ x, y }) => `${x},${y}`).join(" ")}" fill="none" stroke="${LINE_COLOUR}" stroke-width="2"/>`,
+    ),
     ...points.map(
       ({ x, y }) => `<circle class="point" cx="${x}" cy="${y}" r="3" fill="${LINE_COLOUR}"/>`,
     ),
@@ -60,6 +64,23 @@ function placePoints(values: (number | null)[]): (Point | null)[] {
           y: rounded(PLOT.bottom - (value - lowest) * heightPerUnit),
         },
   );
+}
+
+/**
+ * Splits the points into the stretches that can be joined by a line: rows
+ * next to each other that all have a value.
+ *
+ * A row without a value ends a stretch. A point with no neighbour on either
+ * side is left out, because a line needs two ends; it is still drawn as a
+ * point.
+ */
+function unbrokenRuns(places: (Point | null)[]): Point[][] {
+  const runs: Point[][] = [[]];
+  for (const place of places) {
+    if (place === null) runs.push([]);
+    else runs.at(-1)!.push(place);
+  }
+  return runs.filter((run) => run.length > 1);
 }
 
 // Three decimals are finer than a pixel and keep the file short.
