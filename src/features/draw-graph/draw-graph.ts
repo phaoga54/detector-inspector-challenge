@@ -20,6 +20,10 @@ interface Point {
 // of this size.
 const VALUE_LABELS = 5;
 
+// The most labels the row axis has. A label under every one of 241 rows
+// would be an unreadable smear.
+const MAX_ROW_LABELS = 10;
+
 // The most decimals a label is written with. JavaScript numbers carry about
 // fifteen meaningful digits; the limit keeps a label on the picture.
 const MOST_DECIMALS = 12;
@@ -124,14 +128,26 @@ function valueAxis({ lowest, highest, yOf }: Scale): string[] {
 
 /** Row numbers under the plot, counted from 1 as a reader counts them. */
 function rowAxis({ xOf }: Scale, rowCount: number): string[] {
-  const rows = Array.from({ length: rowCount }, (_, index) => index + 1);
   return [
-    ...rows.map(
+    ...labelledRows(rowCount).map(
       (row) =>
         `<text class="row-label" x="${xOf(row - 1)}" y="${PLOT.bottom + 22}" text-anchor="middle" font-size="13">${row}</text>`,
     ),
     `<text class="row-axis-title" x="${(PLOT.left + PLOT.right) / 2}" y="${HEIGHT - 12}" text-anchor="middle" font-size="14">Row in the table</text>`,
   ];
+}
+
+/**
+ * Picks the rows that get a label: evenly spaced from the first, and always
+ * the last, so the reader can see how many rows there are.
+ */
+function labelledRows(rowCount: number): number[] {
+  // The step that takes MAX_ROW_LABELS labels from the first row to the last.
+  const step = Math.max(1, Math.ceil((rowCount - 1) / (MAX_ROW_LABELS - 1)));
+  const rows: number[] = [];
+  for (let row = 1; row <= rowCount; row += step) rows.push(row);
+  if (rows.at(-1) !== rowCount) rows.push(rowCount);
+  return rows;
 }
 
 /**
