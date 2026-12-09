@@ -158,5 +158,17 @@ describe("Reading the tables of a page", () => {
 
       expect(readTables(html)[0]?.rows).toEqual([["Nancy Voorhees", "1.46 m", "1.46 m"]]);
     });
+
+    // A page can ask for a cell a million columns wide. Taken at its word,
+    // one such cell would fill the memory of the machine.
+    it("limits how far a single cell can span", () => {
+      const html = `
+        <table>
+          <tr><th>Mark</th></tr>
+          <tr><td colspan="1000000" rowspan="1000000">1.46 m</td></tr>
+        </table>`;
+
+      expect(readTables(html)[0]?.rows[0]?.length).toBeLessThanOrEqual(1000);
+    });
   });
 });
