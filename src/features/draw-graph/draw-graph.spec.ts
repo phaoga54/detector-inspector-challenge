@@ -213,6 +213,27 @@ describe("Drawing the graph of a column", () => {
       expect(labels.length).toBeGreaterThanOrEqual(4);
       expect(labels.length).toBeLessThanOrEqual(7);
     });
+
+    // The labels end at the left edge of the plot and grow leftwards. A long
+    // one such as "10,000,000,000" must not run off the picture, so the plot
+    // has to make room for it. Eight units is a generous width for one
+    // character at this size.
+    it.each([
+      ["billions", [1_000_000, 8_232_000_000]],
+      ["many decimals", [0.000001234, 0.000001239]],
+      ["large negative values", [-98_765_432_100, -1_000]],
+    ])("keeps the whole of every label inside the picture for %s", (_name, values) => {
+      const $ = drawingOf("Value", values);
+      const labels = $("text.value-label").toArray();
+
+      for (const label of labels) {
+        const rightEnd = Number($(label).attr("x"));
+        expect($(label).attr("text-anchor")).toBe("end");
+        expect(rightEnd - $(label).text().length * 8).toBeGreaterThanOrEqual(0);
+      }
+      // And the points start to the right of the labels.
+      expect(pointsOf($)[0]!.x).toBeGreaterThan(Number($(labels[0]).attr("x")));
+    });
   });
 
   describe("labels the row axis so a point can be traced back to its row", () => {
