@@ -57,5 +57,12 @@ describe("Saving the image", () => {
       expect(await nameFor(header)).toBe(`${safeHeader} - 20261207-143005.png`);
       expect(await readdir(folder)).toHaveLength(1);
     });
+
+    it.each([[""], ["   "], ["..."], ["."]])(
+      'names a column with the unusable header %j "column"',
+      async (header) => {
+        expect(await nameFor(header)).toBe("column - 20261207-143005.png");
+      },
+    );
   });
 });
