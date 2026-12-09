@@ -333,4 +333,12 @@ describe("Reading a number from a table cell", () => {
   ])("an exponent written with e is part of the number: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBeCloseTo(expected, 9);
   });
+
+  // "12:30:00 pm" is a time of day, not a duration.
+  it.each([["12:30:00 pm"], ["9:15:00 AM"], ["12:30:00 p.m."]])(
+    "a time followed by am or pm is a time of day: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
