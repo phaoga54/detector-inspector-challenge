@@ -76,5 +76,12 @@ describe("Fetching the page at a URL", () => {
 
       await expect(fetchPage(url)).rejects.toThrow(/404 Not Found/);
     });
+
+    it("reports that the server could not be reached", async () => {
+      // Port 1 is reserved and nothing listens on it.
+      await expect(fetchPage("http://127.0.0.1:1/")).rejects.toThrow(
+        "Could not reach 127.0.0.1:1. Check the address and your internet connection.",
+      );
+    });
   });
 });
