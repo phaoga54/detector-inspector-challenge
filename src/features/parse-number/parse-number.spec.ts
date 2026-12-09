@@ -255,4 +255,12 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  // "12:30:00 pm" is a time of day, not a duration.
+  it.each([["12:30:00 pm"], ["2:01:39 h"], ["3:43.13 min"]])(
+    "a word after a time makes the cell unreadable: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
