@@ -270,4 +270,19 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  // Money and populations are often written with the scale in words. Read
+  // without it, "$900 million" would be plotted far above "$1.2 billion".
+  it.each([
+    ["$900 million", 900e6],
+    ["$1.2 billion", 1.2e9],
+    ["3.5 thousand", 3500],
+    ["2 trillion", 2e12],
+    ["1.4 Billion", 1.4e9],
+    ["12bn", 12e9],
+    ["7 mn", 7e6],
+    ["-$3 million", -3e6],
+  ])("a scale word after the number multiplies it: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBeCloseTo(expected, 3);
+  });
 });
