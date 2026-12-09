@@ -111,4 +111,19 @@ describe("Drawing the graph of a column", () => {
       expect(linesOf(alone)).toEqual([]);
     });
   });
+
+  describe("draws a column that leaves nothing to compare", () => {
+    it("puts a single value in the middle of the picture", () => {
+      const $ = drawingOf("Mark", [2.09]);
+
+      expect(pointsOf($)).toEqual([{ x: 510, y: 270 }]);
+      expect(linesOf($)).toEqual([]);
+    });
+
+    it("draws values that are all the same as a level line at mid height", () => {
+      const points = pointsOf(drawingOf("Mark", [5, 5, 5]));
+
+      expect(points.map((point) => point.y)).toEqual([270, 270, 270]);
+    });
+  });
 });
