@@ -26,9 +26,33 @@ describe("Reading the tables of a page", () => {
   });
 
   describe("tells a data table from other uses of <table>", () => {
+    const dataTable = `<table><tr><th>Mark</th></tr><tr><td>1.46 m</td></tr></table>`;
 
     it("returns no tables for a page without any", () => {
       expect(readTables("<p>No tables here.</p>")).toEqual([]);
+    });
+
+    // Wikipedia builds its notice boxes ("This article needs citations")
+    // from tables. On the challenge page the first two tables are such boxes.
+    it("skips a table that has no row of header cells", () => {
+      const noticeBox = `<table><tr><td>This article needs additional citations.</td></tr></table>`;
+
+      expect(readTables(noticeBox + dataTable)).toEqual([
+        { headers: ["Mark"], rows: [["1.46 m"]] },
+      ]);
+    });
+
+    it("takes the first row made only of header cells as the header", () => {
+      const html = `
+        <table>
+          <tr><td colspan="2">Outdoor records</td></tr>
+          <tr><th>Mark</th><th>Athlete</th></tr>
+          <tr><th scope="row">1.46 m</th><td>Nancy Voorhees</td></tr>
+        </table>`;
+
+      expect(readTables(html)).toEqual([
+        { headers: ["Mark", "Athlete"], rows: [["1.46 m", "Nancy Voorhees"]] },
+      ]);
     });
   });
 });
