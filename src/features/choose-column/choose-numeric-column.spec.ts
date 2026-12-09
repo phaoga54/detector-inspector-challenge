@@ -52,4 +52,48 @@ describe("Choosing the numeric column to plot", () => {
 
     expect(chooseNumericColumn([twoNumericColumns])?.header).toBe("Time");
   });
+
+  it("chooses the leftmost column when several hold the same count of numbers", () => {
+    const equalColumns = table(["Height", "Floors"], ["828 m", "163"], ["679 m", "118"]);
+
+    expect(chooseNumericColumn([equalColumns])?.header).toBe("Height");
+  });
+
+  it("returns null when no column holds numbers", () => {
+    const textAndDates = table(
+      ["Country", "Capital", "Founded"],
+      ["France", "Paris", "20 May 1922"],
+      ["Japan", "Tokyo", "3 June 1925"],
+    );
+
+    expect(chooseNumericColumn([textAndDates])).toBeNull();
+  });
+
+  describe("when the page has several tables", () => {
+    const summary = table(["Record"], ["2.09 m"]);
+    const progression = table(["Mark"], ["1.46 m"], ["1.485 m"], ["1.524 m"]);
+    const countries = table(["Country"], ["France"], ["Japan"]);
+
+    it("chooses the column with the most numbers across all of them", () => {
+      expect(chooseNumericColumn([summary, progression])?.header).toBe("Mark");
+    });
+
+    it("skips a table without numbers", () => {
+      expect(chooseNumericColumn([countries, progression])?.header).toBe("Mark");
+    });
+
+    it("chooses from the earlier table when two columns hold the same count", () => {
+      const men = table(["Men"], ["9.58"], ["9.69"]);
+      const women = table(["Women"], ["10.49"], ["10.61"]);
+
+      expect(chooseNumericColumn([men, women])?.header).toBe("Men");
+    });
+  });
+
+  it.each([
+    ["a page without tables", []],
+    ["a table without rows", [table(["Mark", "Athlete"])]],
+  ])("returns null for %s", (_name, tables) => {
+    expect(chooseNumericColumn(tables)).toBeNull();
+  });
 });
