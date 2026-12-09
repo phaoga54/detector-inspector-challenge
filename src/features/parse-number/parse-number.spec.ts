@@ -56,4 +56,16 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it.each([
+    ["1.46 m", 1.46],
+    // Wikipedia puts a non-breaking space between a number and its unit.
+    ["1.46 m", 1.46],
+    ["45%", 45],
+    ["2,722 ft", 2722],
+    ["45 km/h", 45],
+    ["30 °C", 30],
+  ])("a unit after the number is ignored: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
