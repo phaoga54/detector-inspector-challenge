@@ -64,5 +64,13 @@ describe("Saving the image", () => {
         expect(await nameFor(header)).toBe("column - 20261207-143005.png");
       },
     );
+
+    // File systems refuse names beyond 255 bytes.
+    it("shortens a very long header", async () => {
+      const name = await nameFor("x".repeat(500));
+
+      expect(name.length).toBeLessThanOrEqual(120);
+      expect(name).toMatch(/ - 20261207-143005\.png$/);
+    });
   });
 });
