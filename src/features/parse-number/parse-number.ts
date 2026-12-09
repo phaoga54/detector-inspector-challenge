@@ -18,6 +18,7 @@ const CURRENCY_CODE = "(?:[A-Z]{1,3}(?=\\p{Sc}))?";
 // characters a number is written with: the point, the comma and the minus.
 const SYMBOL = "[^\\p{L}\\p{N}.,\\-]*";
 
+// A minus may come before or after the symbol: "-$5" and "$-5".
 const MINUS = "-?";
 
 // A comma must group exactly three digits. "1,5" may be a decimal comma or
@@ -36,7 +37,8 @@ const UNIT = "\\D*";
 const MONTH =
   /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
 
-const VALUE_SHAPE = new RegExp(`^${CURRENCY_CODE}${SYMBOL}(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
+const VALUE_SHAPE = new RegExp(
+  `^(?<minusBefore>${MINUS})${CURRENCY_CODE}${SYMBOL}(?<minusAfter>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
@@ -46,11 +48,13 @@ export function parseNumber(cellText: string): number | null {
   const match = tidy(cellText).match(VALUE_SHAPE);
   if (match === null) return null;
 
-  const { minus, number, unit } = match.groups as Record<string, string>;
+  const { minusBefore, minusAfter, number, unit } = match.groups as Record<string, string>;
   if (!isUnit(unit!)) return null;
+  // Two minus signs are not a negative number written twice.
+  if (minusBefore && minusAfter) return null;
 
   const value = Number(number!.replaceAll(",", ""));
-  return minus ? -value : value;
+  return minusBefore || minusAfter ? -value : value;
 }
 
 /**
