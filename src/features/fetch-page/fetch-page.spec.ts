@@ -48,4 +48,23 @@ describe("Fetching the page at a URL", () => {
 
     expect(await fetchPage(url)).toMatch(/wikipedia-table-plotter/);
   });
+
+  // Each failure is reported in words the user can act on.
+  describe("when the input is not the address of a web page", () => {
+    it.each([
+      ["plain words", "not a url"],
+      ["nothing at all", ""],
+      ["an address without a scheme", "en.wikipedia.org/wiki/High_jump"],
+      // Only web pages are fetched. A file: address would read from the
+      // user's own disk, which is never what this program is for.
+      ["a file on this machine", "file:///etc/hosts"],
+      ["a scheme that is not the web", "ftp://example.com/table.html"],
+    ])("rejects %s as not a valid URL", async (_name, input) => {
+      await expect(fetchPage(input)).rejects.toThrow(/not a valid URL/);
+    });
+
+    it("names the text that was rejected", async () => {
+      await expect(fetchPage("not a url")).rejects.toThrow('"not a url"');
+    });
+  });
 });
