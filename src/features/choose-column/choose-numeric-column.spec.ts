@@ -189,4 +189,17 @@ describe("Choosing the numeric column to plot", () => {
       expect(chooseNumericColumn([prices])).toBeNull();
     });
   });
+
+  it("still chooses a column of decimals with three digits after the point", () => {
+    const marks = table(["Mark"], ["1.485"], ["1.524"], ["1.552"]);
+
+    expect(chooseNumericColumn([marks])?.header).toBe("Mark");
+  });
+
+  // "1.2.3" is a version or a section number, with groups of one digit.
+  it("still chooses a column next to one that holds section numbers", () => {
+    const sections = table(["Section", "Pages"], ["1.2.3", "14"], ["1.2.4", "9"]);
+
+    expect(chooseNumericColumn([sections])?.header).toBe("Pages");
+  });
 });
