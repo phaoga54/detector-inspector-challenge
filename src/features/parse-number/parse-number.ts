@@ -22,8 +22,9 @@ const WHOLE_PART = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
 // ".371" counts: sports tables drop the leading zero.
 const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 
-// A unit holds no further digit. A second number in the cell would change
-// the value if it were read, as in "1,5" or "5 ft 10 in".
+// Anything without a digit may follow the number here; isUnit() decides
+// whether it is a unit. A second number in the cell would change the value
+// if it were read, as in "1,5" or "5 ft 10 in".
 const UNIT = "\\D*";
 
 const VALUE_SHAPE = new RegExp(`^${SYMBOL}(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
@@ -36,9 +37,23 @@ export function parseNumber(cellText: string): number | null {
   const match = tidy(cellText).match(VALUE_SHAPE);
   if (match === null) return null;
 
-  const { minus, number } = match.groups as Record<string, string>;
+  const { minus, number, unit } = match.groups as Record<string, string>;
+  if (!isUnit(unit!)) return null;
+
   const value = Number(number!.replaceAll(",", ""));
   return minus ? -value : value;
+}
+
+/**
+ * Says whether the text after a number can be its unit.
+ *
+ * A unit is at most one word: "ft", "km/h", "°C". Several words make a
+ * title that happens to start with a number, such as "432 Park Avenue" or
+ * "2001: A Space Odyssey".
+ */
+function isUnit(textAfterNumber: string): boolean {
+  const words = textAfterNumber.split(/\s+/).filter((part) => /\p{L}/u.test(part));
+  return words.length <= 1;
 }
 
 /** Removes the parts of a cell that are not part of its value. */
