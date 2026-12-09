@@ -1,12 +1,17 @@
 /**
  * The shape of a cell that holds one value:
  *
- *     number  [unit]
- *     1.46      m
- *     45        %
+ *     [symbol]  number  [unit]
+ *        $       1,200
+ *                1.46      m
+ *                45        %
  *
  * The whole cell must fit this shape.
  */
+
+// "$", "€", "~", ">", "+". Never a letter or a digit, and none of the
+// characters a number is written with: the point, the comma and the minus.
+const SYMBOL = "[^\\p{L}\\p{N}.,\\-]*";
 
 const MINUS = "-?";
 
@@ -21,7 +26,7 @@ const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 // the value if it were read, as in "1,5" or "5 ft 10 in".
 const UNIT = "\\D*";
 
-const VALUE_SHAPE = new RegExp(`^(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
+const VALUE_SHAPE = new RegExp(`^${SYMBOL}(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
