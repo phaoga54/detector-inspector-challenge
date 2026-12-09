@@ -89,7 +89,8 @@ export function readTables(html: string): Table[] {
 
   // A header row is made only of header cells. A body row may start with
   // one too (<th scope="row">), so one header cell is not enough.
-  const isHeaderRow = (row: Element) => {
+  const isHeaderRow = (row: Element | undefined) => {
+    if (row === undefined) return false;
     const cells = $(row).children("th, td");
     return cells.length > 0 && cells.filter("td").length === 0;
   };
@@ -102,8 +103,17 @@ export function readTables(html: string): Table[] {
       // No header row: the table lays out a notice box, not data.
       if (headerIndex === -1) return [];
 
-      const [headers = [], ...bodyRows] = layOut(rows.slice(headerIndex));
-      return [{ headers, rows: bodyRows }];
+      // The header is the run of header rows that starts there.
+      let headerRowCount = 1;
+      while (isHeaderRow(rows[headerIndex + headerRowCount])) headerRowCount++;
+
+      const grid = layOut(rows.slice(headerIndex));
+      return [
+        {
+          headers: columnNames(grid.slice(0, headerRowCount)),
+          rows: grid.slice(headerRowCount),
+        },
+      ];
     });
 }
 
@@ -111,4 +121,20 @@ export function readTables(html: string): Table[] {
 // space after the colon.
 function isHidden(style: string | undefined): boolean {
   return /display:\s*none/i.test(style ?? "");
+}
+
+/**
+ * Names each column by the header cells above it, read from top to bottom:
+ * "GDP" above "2023" gives "GDP 2023".
+ *
+ * A header cell that spans several rows appears once in each of them, and
+ * is written once in the name.
+ */
+function columnNames(headerRows: string[][]): string[] {
+  const columnCount = Math.max(...headerRows.map((row) => row.length));
+
+  return Array.from({ length: columnCount }, (_, column) => {
+    const parts = headerRows.map((row) => row[column] ?? "");
+    return parts.filter((part, index) => part !== "" && part !== parts[index - 1]).join(" ");
+  });
 }
