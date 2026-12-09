@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { parseNumber } from "./parse-number";
+import { parseNumber, unitOf } from "./parse-number";
 
 /**
  * parseNumber turns the text of one table cell into the number to plot,
@@ -340,6 +340,58 @@ describe("Reading a number from a table cell", () => {
     "a time followed by am or pm is a time of day: %j → null",
     (cellText) => {
       expect(parseNumber(cellText)).toBeNull();
+    },
+  );
+});
+
+/**
+ * unitOf says what the number in a cell is measured in, so the graph can
+ * say so too. Without it, a reader cannot tell metres from feet.
+ */
+describe("Reading the unit of a value from a table cell", () => {
+  it.each([
+    ["1.46 m", "m"],
+    ["2,722 ft", "ft"],
+    ["45%", "%"],
+    ["30 °C", "°C"],
+    ["100 km2", "km2"],
+    ["1.485 m (4 ft 10+1⁄4 in)[1]", "m"],
+  ])("the text after the number is its unit: %j → %j", (cellText, unit) => {
+    expect(unitOf(cellText)).toBe(unit);
+  });
+
+  it.each([
+    ["$1,200", "$"],
+    ["US$1,200", "US$"],
+    ["\u20ac5", "\u20ac"],
+    ["-$5", "$"],
+  ])("a currency symbol before the number is its unit: %j → %j", (cellText, unit) => {
+    expect(unitOf(cellText)).toBe(unit);
+  });
+
+  // The value of a time is a number of seconds, whatever the cell looks like.
+  it.each([["2:01:39"], ["3:43.13"], ["2:15:25 Mx"]])(
+    "the unit of a time is seconds: %j",
+    (cellText) => {
+      expect(unitOf(cellText)).toBe("seconds");
+    },
+  );
+
+  // "million" has already been multiplied into the value. Shown as a unit
+  // it would be counted twice.
+  it.each([
+    ["$900 million", "$"],
+    ["\u00a35m", "\u00a3"],
+    ["12bn", null],
+    ["5k", null],
+  ])("a scale word is not a unit: %j → %j", (cellText, unit) => {
+    expect(unitOf(cellText)).toBe(unit);
+  });
+
+  it.each([["2.09"], ["5,312,000"], ["+0.4"], ["Paris"], [""], ["20 May 1922"]])(
+    "a bare number, or a cell without a value, has no unit: %j → null",
+    (cellText) => {
+      expect(unitOf(cellText)).toBeNull();
     },
   );
 });
