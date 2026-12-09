@@ -153,4 +153,16 @@ describe("Choosing the numeric column to plot", () => {
       expect(chooseNumericColumn([onlyCounter])).toBeNull();
     });
   });
+
+  // Whole numbers that start at 1 are not always a counter.
+  it.each([
+    ["whole numbers that grow faster than the rows", ["1", "5", "12"]],
+    ["whole numbers that go down", ["3", "2", "1"]],
+    ["numbers that are not whole", ["1", "1.5", "2"]],
+    ["a single 1", ["1"]],
+  ])("still chooses %s", (_name, cells) => {
+    const measurements = table(["Goals"], ...cells.map((cell) => [cell]));
+
+    expect(chooseNumericColumn([measurements])?.header).toBe("Goals");
+  });
 });
