@@ -169,4 +169,12 @@ describe("Reading a number from a table cell", () => {
   ])("the minus sign may come before the symbol: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  it.each([["$-5", -5]])("the minus sign may come after the symbol: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
+
+  it.each([["--5"], ["-$-5"]])("two minus signs make the cell unreadable: %j → null", (cellText) => {
+    expect(parseNumber(cellText)).toBeNull();
+  });
 });
