@@ -188,5 +188,32 @@ describe("Reading the tables of a page", () => {
         { headers: ["Country", "GDP 2023", "GDP 2024"], rows: [["France", "10", "20"]] },
       ]);
     });
+
+    // Wikipedia writes the title of some tables as a header cell across
+    // the whole width. It names the table, not any one column.
+    it("leaves a title that spans the whole table out of the column names", () => {
+      const html = `
+        <table>
+          <tr><th colspan="3">Climate data for Kew Gardens</th></tr>
+          <tr><th>Month</th><th>Jan</th><th>Feb</th></tr>
+          <tr><th>Record high °C</th><td>17.2</td><td>21.2</td></tr>
+        </table>`;
+
+      expect(readTables(html)).toEqual([
+        { headers: ["Month", "Jan", "Feb"], rows: [["Record high °C", "17.2", "21.2"]] },
+      ]);
+    });
+
+    // A navigation box is a table whose only header is its title. Its cells
+    // are lists of links, not data.
+    it("skips a table whose only header is such a title", () => {
+      const html = `
+        <table>
+          <tr><th colspan="2">List of chemical elements</th></tr>
+          <tr><td>1</td><td>Hydrogen</td></tr>
+        </table>`;
+
+      expect(readTables(html)).toEqual([]);
+    });
   });
 });
