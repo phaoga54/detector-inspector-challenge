@@ -88,6 +88,7 @@ describe("Drawing the graph of a column", () => {
   describe("breaks the line at a row without a value", () => {
     const $ = drawingOf("Mark", [1.46, 1.485, null, 1.6, 1.62]);
     const points = pointsOf($);
+    const lines = linesOf($);
 
     it("draws no point for that row", () => {
       expect(points).toHaveLength(4);
@@ -97,6 +98,17 @@ describe("Drawing the graph of a column", () => {
       const columnWidth = points[1]!.x - points[0]!.x;
 
       expect(points[2]!.x - points[1]!.x).toBeCloseTo(2 * columnWidth);
+    });
+
+    it("draws a separate line on each side of it", () => {
+      expect(lines).toEqual([points.slice(0, 2), points.slice(2)]);
+    });
+
+    it("draws a value that stands alone as a point without a line", () => {
+      const alone = drawingOf("Mark", [1.46, null, 1.6, null, 1.62]);
+
+      expect(pointsOf(alone)).toHaveLength(3);
+      expect(linesOf(alone)).toEqual([]);
     });
   });
 });
