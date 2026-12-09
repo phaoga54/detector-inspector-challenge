@@ -7,6 +7,11 @@ const USER_AGENT = "wikipedia-table-plotter/0.1 (coding challenge)";
 export async function fetchPage(input: string): Promise<string> {
   const url = webAddressFrom(input);
   const response = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+  if (!response.ok) {
+    throw new Error(
+      `The page could not be fetched: the server answered ${response.status} ${response.statusText}.`,
+    );
+  }
   return response.text();
 }
 
