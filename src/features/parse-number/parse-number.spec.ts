@@ -153,4 +153,12 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it.each([
+    ["US$1,200", 1200],
+    ["NZ$2,217,758,382", 2217758382],
+    ["A$5", 5],
+  ])("a currency code before the currency symbol is ignored: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
