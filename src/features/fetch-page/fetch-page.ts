@@ -1,3 +1,5 @@
+import { UserError } from "../../shared/errors";
+
 // Wikipedia turns away requests that do not name the program making them.
 const USER_AGENT = "wikipedia-table-plotter/0.1 (coding challenge)";
 
@@ -37,7 +39,7 @@ export async function fetchPage(input: string, options: Options = {}): Promise<s
   // systems ("fetch failed", "terminated"). Each is replaced by a message
   // that says what the user can do.
   const explain = (error: unknown, otherwise: string) =>
-    new Error(
+    new UserError(
       isTimeout(error) ? `${url.host} did not answer within ${timeoutMs / 1000} seconds.` : otherwise,
     );
 
@@ -52,7 +54,7 @@ export async function fetchPage(input: string, options: Options = {}): Promise<s
   }
 
   if (!response.ok) {
-    throw new Error(
+    throw new UserError(
       `The page could not be fetched: the server answered ${response.status} ${response.statusText}.`,
     );
   }
@@ -104,7 +106,7 @@ function isTimeout(error: unknown): boolean {
 function webAddressFrom(input: string): URL {
   const url = URL.canParse(input) ? new URL(input) : null;
   if (url === null || !["http:", "https:"].includes(url.protocol)) {
-    throw new Error(
+    throw new UserError(
       `"${input}" is not a valid URL. Give the address of a web page, starting with http:// or https://.`,
     );
   }
