@@ -39,4 +39,13 @@ describe("Fetching the page at a URL", () => {
 
     expect(await fetchPage(url)).toBe("<table><tr><th>Mark</th></tr></table>");
   });
+
+  // Wikipedia turns away requests that do not say who is asking.
+  it("says which program is asking", async () => {
+    const url = await serverThat((request, response) => {
+      response.end(request.headers["user-agent"]);
+    });
+
+    expect(await fetchPage(url)).toMatch(/wikipedia-table-plotter/);
+  });
 });
