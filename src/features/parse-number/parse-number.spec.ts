@@ -186,4 +186,12 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  // A range whose end is missing or written in words is still a range.
+  it.each([["2019–"], ["1999–present"], ["2019-"], ["5 – present"]])(
+    "a dash after the number makes the cell a range: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
