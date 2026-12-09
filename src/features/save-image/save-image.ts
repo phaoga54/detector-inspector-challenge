@@ -14,7 +14,9 @@ const MAX_HEADER_LENGTH = 60;
  * Writes the image into the folder and returns the path of the file.
  *
  * The file is named after the column it shows and the moment it was made:
- * "Mark - 20261207-143005.png".
+ * "Mark - 20261207-143005.png". If that name is taken, a number is added:
+ * "Mark - 20261207-143005 (2).png". An image that is already there is never
+ * replaced.
  */
 export async function saveImage(
   folder: string,
@@ -22,9 +24,27 @@ export async function saveImage(
   madeAt: Date,
   image: Buffer,
 ): Promise<string> {
-  const path = join(folder, `${safeForFileName(header)} - ${timestamp(madeAt)}.png`);
-  await writeFile(path, image);
-  return path;
+  const name = `${safeForFileName(header)} - ${timestamp(madeAt)}`;
+
+  for (let copy = 1; ; copy++) {
+    const path = join(folder, copy === 1 ? `${name}.png` : `${name} (${copy}).png`);
+    try {
+      // "wx" makes the write fail when the file exists. Looking first and
+      // writing after would leave a moment in which another run could take
+      // the name.
+      await writeFile(path, image, { flag: "wx" });
+      return path;
+    } catch (error) {
+      if (!isNameTaken(error)) throw error;
+    }
+  }
+}
+
+// Recognised by its code, not with "instanceof Error": an error made inside
+// Node's own code is not always an instance of the Error the calling code
+// sees, for example under a test runner.
+function isNameTaken(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST";
 }
 
 /** The header comes from a web page, so it is made safe before use. */
