@@ -13,6 +13,9 @@ const NOT_CELL_TEXT = "style, script, sup.reference";
 // eslint-disable-next-line no-control-regex -- matching control characters is the purpose of this pattern
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g;
 
+// The most rows or columns one cell is allowed to cover.
+const MAX_SPAN = 1000;
+
 // Elements the page shows on a line of their own.
 const BLOCKS = "p, div, li, dd, dt, tr, h1, h2, h3, h4, h5, h6";
 
@@ -69,8 +72,9 @@ export function readTables(html: string): Table[] {
 
   const spanOf = (cell: Element, attribute: "rowspan" | "colspan") => {
     const span = Number.parseInt($(cell).attr(attribute) ?? "1", 10);
-    // A missing or broken value means one.
-    return Number.isNaN(span) || span < 1 ? 1 : span;
+    // A missing or broken value means one. The upper limit keeps a page
+    // with colspan="1000000" from filling the memory.
+    return Number.isNaN(span) || span < 1 ? 1 : Math.min(span, MAX_SPAN);
   };
 
   /** The rows of this table, without the rows of any table inside it. */
