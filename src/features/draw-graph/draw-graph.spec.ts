@@ -175,5 +175,17 @@ describe("Drawing the graph of a column", () => {
 
       expect(labels).toEqual(["1.1", "0.9", "0.7", "0.5", "0.3"]);
     });
+
+    // Labels that all read the same tell the reader nothing. Each range
+    // needs as many digits as it takes to tell its levels apart.
+    it.each([
+      ["large values that differ by one", [1_000_001, 1_000_005]],
+      ["values that differ by two", [123_456, 123_458]],
+    ])("gives every level its own label for %s", (_name, values) => {
+      const labels = textsOf(drawingOf("Value", values), "text.value-label");
+
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(labels).toHaveLength(5);
+    });
   });
 });
