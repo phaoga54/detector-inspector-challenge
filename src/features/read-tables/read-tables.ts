@@ -108,12 +108,11 @@ export function readTables(html: string): Table[] {
       while (isHeaderRow(rows[headerIndex + headerRowCount])) headerRowCount++;
 
       const grid = layOut(rows.slice(headerIndex));
-      return [
-        {
-          headers: columnNames(grid.slice(0, headerRowCount)),
-          rows: grid.slice(headerRowCount),
-        },
-      ];
+      const headerRows = grid.slice(0, headerRowCount).filter((row) => !isTitle(row));
+      // Only a title above the cells: a navigation box, not a data table.
+      if (headerRows.length === 0) return [];
+
+      return [{ headers: columnNames(headerRows), rows: grid.slice(headerRowCount) }];
     });
 }
 
@@ -121,6 +120,15 @@ export function readTables(html: string): Table[] {
 // space after the colon.
 function isHidden(style: string | undefined): boolean {
   return /display:\s*none/i.test(style ?? "");
+}
+
+/**
+ * Says whether a header row is the title of the table: one cell that covers
+ * the whole width, so every column shows the same text. It names the table,
+ * not any one column.
+ */
+function isTitle(headerRow: string[]): boolean {
+  return headerRow.length > 1 && headerRow.every((text) => text === headerRow[0]);
 }
 
 /**
