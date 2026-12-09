@@ -20,6 +20,10 @@ interface Point {
 // of this size.
 const VALUE_LABELS = 5;
 
+// The most decimals a label is written with. JavaScript numbers carry about
+// fifteen meaningful digits; the limit keeps a label on the picture.
+const MOST_DECIMALS = 12;
+
 /** Where a row and a value fall inside the plot. */
 interface Scale {
   lowest: number;
@@ -109,15 +113,29 @@ function valueAxis({ lowest, highest, yOf }: Scale): string[] {
           (_, index) => highest - (index * (highest - lowest)) / (VALUE_LABELS - 1),
         );
 
+  const decimals = decimalsToTellApart((highest - lowest) / (VALUE_LABELS - 1));
+
   return levels.flatMap((value) => [
     `<line class="grid" x1="${PLOT.left}" y1="${yOf(value)}" x2="${PLOT.right}" y2="${yOf(value)}" stroke="${GRID_COLOUR}"/>`,
-    `<text class="value-label" x="${PLOT.left - 10}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${formatValue(value)}</text>`,
+    `<text class="value-label" x="${PLOT.left - 10}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${formatValue(value, decimals)}</text>`,
   ]);
 }
 
-// "8,232,000,000", and at most three decimals.
-function formatValue(value: number): string {
-  return value.toLocaleString("en-US");
+/**
+ * How many decimals a label needs so that two levels this far apart do not
+ * read the same: none for a step of 500, two for a step of 0.16, six for a
+ * step of 0.0000025.
+ */
+function decimalsToTellApart(step: number): number {
+  if (!(step > 0)) return MOST_DECIMALS;
+  // One decimal more than the first digit of the step that is not zero.
+  const needed = Math.ceil(-Math.log10(step)) + 1;
+  return Math.min(Math.max(needed, 0), MOST_DECIMALS);
+}
+
+// "8,232,000,000". Zeros at the end of the decimals are left off.
+function formatValue(value: number, decimals: number): string {
+  return value.toLocaleString("en-US", { maximumFractionDigits: decimals });
 }
 
 /**
