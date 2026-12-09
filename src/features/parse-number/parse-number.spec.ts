@@ -88,4 +88,12 @@ describe("Reading a number from a table cell", () => {
   ])("a symbol before the number is ignored: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  // Here the number is part of a name, not a measurement.
+  it.each([["Apollo 11"], ["Room 5"], ["A1"], ["No. 7"]])(
+    "a number that follows a word is a label, not a value: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
