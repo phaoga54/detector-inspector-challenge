@@ -224,4 +224,17 @@ describe("Reading a number from a table cell", () => {
   it("a number too large to plot holds no value", () => {
     expect(parseNumber("9".repeat(400))).toBeNull();
   });
+
+  // A time is one value written in several parts, and in a table of race
+  // results it is the column worth plotting. Seconds are the unit that puts
+  // every time on the same scale.
+  it.each([
+    ["2:01:39", 2 * 3600 + 1 * 60 + 39],
+    ["2:55:18.4", 2 * 3600 + 55 * 60 + 18.4],
+    ["3:43.13", 3 * 60 + 43.13],
+    ["0:59.4", 59.4],
+    ["2:01:39[5]", 7299],
+  ])("a time is read as a number of seconds: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBeCloseTo(expected, 6);
+  });
 });
