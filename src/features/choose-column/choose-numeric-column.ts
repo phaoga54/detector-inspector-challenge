@@ -2,18 +2,41 @@ import { parseNumber } from "../parse-number";
 import type { NumericColumn, Table } from "../../shared/table";
 
 /**
- * Returns the column to plot from the tables of a page.
+ * Returns the column to plot from the tables of a page, or null when no
+ * column holds numbers.
+ *
+ * The column with the most numbers wins, because it gives the fullest graph.
+ * Between equals the first one wins: the earlier table, then the column
+ * further left.
  */
 export function chooseNumericColumn(tables: Table[]): NumericColumn | null {
-  for (const table of tables) {
-    for (const [index, header] of table.headers.entries()) {
+  let best: NumericColumn | null = null;
+
+  for (const column of tables.flatMap(numericColumnsOf)) {
+    // Strictly more, so that an earlier column keeps its place on a tie.
+    if (best === null || countNumbers(column) > countNumbers(best)) best = column;
+  }
+  return best;
+}
+
+function numericColumnsOf(table: Table): NumericColumn[] {
+  return table.headers
+    .map((header, index) => {
       // A row may be shorter than the header row; its missing cells are empty.
       const cells = table.rows.map((row) => (row[index] ?? "").trim());
-      const values = cells.map(parseNumber);
-      const filledCells = cells.filter((cell) => cell !== "").length;
-      const numbers = values.filter((value) => value !== null).length;
-      if (numbers > 0 && numbers === filledCells) return { header, values };
-    }
-  }
-  return null;
+      return { header, cells, values: cells.map(parseNumber) };
+    })
+    .filter(({ cells, values }) => isNumeric(cells, values))
+    .map(({ header, values }) => ({ header, values }));
+}
+
+/** A column is numeric when it has numbers and every filled cell is one. */
+function isNumeric(cells: string[], values: (number | null)[]): boolean {
+  const filledCells = cells.filter((cell) => cell !== "").length;
+  const numbers = values.filter((value) => value !== null).length;
+  return numbers > 0 && numbers === filledCells;
+}
+
+function countNumbers(column: NumericColumn): number {
+  return column.values.filter((value) => value !== null).length;
 }
