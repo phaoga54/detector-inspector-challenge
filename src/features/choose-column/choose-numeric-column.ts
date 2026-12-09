@@ -1,4 +1,4 @@
-import { parseNumber } from "../parse-number";
+import { parseNumber, unitOf } from "../parse-number";
 import type { NumericColumn, Table } from "../../shared/table";
 
 /**
@@ -33,7 +33,7 @@ function numericColumnsOf(table: Table): NumericColumn[] {
         !holdsYears(cells, values) &&
         !writtenTheEuropeanWay(cells),
     )
-    .map(({ header, values }) => ({ header, values }));
+    .map(({ header, cells, values }) => ({ header, values, unit: sharedUnit(cells) }));
 }
 
 /**
@@ -112,6 +112,28 @@ const EUROPEAN_NUMBER = /\d{1,3}(?:\.\d{3}){2,}(?!\d)|\d\.\d{3},\d/;
  */
 function writtenTheEuropeanWay(cells: string[]): boolean {
   return cells.some((cell) => EUROPEAN_NUMBER.test(cell));
+}
+
+/**
+ * Finds the unit that more than half of the values of a column are written
+ * with, or null when there is none.
+ *
+ * Bare numbers count as having no unit, so a column of mostly bare numbers
+ * names none. Nor does a column split between units: "m" on the axis of a
+ * column half in feet would be a false claim.
+ */
+function sharedUnit(cells: string[]): string | null {
+  const numberCells = cells.filter((cell) => parseNumber(cell) !== null);
+  const counts = new Map<string, number>();
+  for (const cell of numberCells) {
+    const unit = unitOf(cell);
+    if (unit !== null) counts.set(unit, (counts.get(unit) ?? 0) + 1);
+  }
+
+  for (const [unit, count] of counts) {
+    if (count > numberCells.length / 2) return unit;
+  }
+  return null;
 }
 
 function countNumbers(column: NumericColumn): number {

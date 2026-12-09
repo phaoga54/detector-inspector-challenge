@@ -10,4 +10,6 @@ export interface NumericColumn {
   header: string;
   /** One entry per row, in row order. null marks a row without a value. */
   values: (number | null)[];
+  /** What the values are measured in, or null when they share no unit. */
+  unit: string | null;
 }

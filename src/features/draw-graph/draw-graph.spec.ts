@@ -8,8 +8,8 @@ import { drawGraph } from "./draw-graph";
  */
 
 // Reads the drawing back as a document that can be searched.
-const drawingOf = (header: string, values: (number | null)[]) =>
-  cheerio.load(drawGraph({ header, values }), { xml: true });
+const drawingOf = (header: string, values: (number | null)[], unit: string | null = null) =>
+  cheerio.load(drawGraph({ header, values, unit }), { xml: true });
 
 // Where the points were drawn, in the order they appear in the picture.
 // In SVG, y grows downwards: a smaller y is higher up.
