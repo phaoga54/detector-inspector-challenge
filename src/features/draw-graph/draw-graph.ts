@@ -8,10 +8,24 @@ const HEIGHT = 540;
 const PLOT = { left: 90, right: WIDTH - 30, top: 60, bottom: HEIGHT - 60 };
 
 const LINE_COLOUR = "#1f77b4";
+const GRID_COLOUR = "#dddddd";
+const TEXT_COLOUR = "#333333";
 
 interface Point {
   x: number;
   y: number;
+}
+
+// How many labelled levels the value axis has. More would crowd a picture
+// of this size.
+const VALUE_LABELS = 5;
+
+/** Where a row and a value fall inside the plot. */
+interface Scale {
+  lowest: number;
+  highest: number;
+  xOf(row: number): number;
+  yOf(value: number): number;
 }
 
 /**
@@ -22,13 +36,17 @@ interface Point {
  * mechanical step.
  */
 export function drawGraph(column: NumericColumn): string {
-  const places = placePoints(column.values);
+  const scale = scaleFor(column.values);
+  const places = column.values.map((value, row) =>
+    value === null ? null : { x: scale.xOf(row), y: scale.yOf(value) },
+  );
   const points = places.filter((place) => place !== null);
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="Helvetica, Arial, sans-serif">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="Helvetica, Arial, sans-serif" fill="${TEXT_COLOUR}">`,
     `<rect width="100%" height="100%" fill="white"/>`,
     `<text class="title" x="${WIDTH / 2}" y="36" text-anchor="middle" font-size="22" font-weight="bold">${escapeXml(column.header)}</text>`,
+    ...valueAxis(scale),
     ...unbrokenRuns(places).map(
       (run) =>
         `<polyline class="line" points="${run.map(({ x, y }) => `${x},${y}`).join(" ")}" fill="none" stroke="${LINE_COLOUR}" stroke-width="2"/>`,
@@ -41,40 +59,60 @@ export function drawGraph(column: NumericColumn): string {
 }
 
 /**
- * Gives each value its place in the picture, or null for a row without one.
+ * Works out where rows and values fall inside the plot.
  *
  * Rows run from left to right in the order of the table. The smallest value
  * sits on the bottom edge of the plot and the largest on the top edge, so
  * the graph uses the whole height whatever the size of the numbers.
  */
-function placePoints(values: (number | null)[]): (Point | null)[] {
-  const numbers = values.filter((value) => value !== null);
-  // Not Math.min(...numbers): spreading a very long column into arguments
+function scaleFor(values: (number | null)[]): Scale {
+  // Not Math.min(...values): spreading a very long column into arguments
   // overflows the call stack.
   let lowest = Infinity;
   let highest = -Infinity;
-  for (const number of numbers) {
-    if (number < lowest) lowest = number;
-    if (number > highest) highest = number;
+  for (const value of values) {
+    if (value === null) continue;
+    if (value < lowest) lowest = value;
+    if (value > highest) highest = value;
   }
 
-  // With one row there is no distance between rows, and with equal values
-  // there is no distance between heights. Dividing by that zero would place
-  // nothing, so such a column is drawn in the middle instead.
-  const xOf = (row: number) =>
-    values.length === 1
-      ? (PLOT.left + PLOT.right) / 2
-      : PLOT.left + (row * (PLOT.right - PLOT.left)) / (values.length - 1);
+  return {
+    lowest,
+    highest,
+    // With one row there is no distance between rows, and with equal values
+    // there is no distance between heights. Dividing by that zero would
+    // place nothing, so such a column is drawn in the middle instead.
+    xOf: (row) =>
+      rounded(
+        values.length === 1
+          ? (PLOT.left + PLOT.right) / 2
+          : PLOT.left + (row * (PLOT.right - PLOT.left)) / (values.length - 1),
+      ),
+    // SVG counts y from the top, so a larger value gets a smaller y.
+    yOf: (value) =>
+      rounded(
+        highest === lowest
+          ? (PLOT.top + PLOT.bottom) / 2
+          : PLOT.bottom - ((value - lowest) * (PLOT.bottom - PLOT.top)) / (highest - lowest),
+      ),
+  };
+}
 
-  // SVG counts y from the top, so a larger value gets a smaller y.
-  const yOf = (value: number) =>
+/** Level lines across the plot, each labelled with its value, top first. */
+function valueAxis({ lowest, highest, yOf }: Scale): string[] {
+  // Equal values share one level, so one label says it all.
+  const levels =
     highest === lowest
-      ? (PLOT.top + PLOT.bottom) / 2
-      : PLOT.bottom - ((value - lowest) * (PLOT.bottom - PLOT.top)) / (highest - lowest);
+      ? [highest]
+      : Array.from(
+          { length: VALUE_LABELS },
+          (_, index) => highest - (index * (highest - lowest)) / (VALUE_LABELS - 1),
+        );
 
-  return values.map((value, row) =>
-    value === null ? null : { x: rounded(xOf(row)), y: rounded(yOf(value)) },
-  );
+  return levels.flatMap((value) => [
+    `<line class="grid" x1="${PLOT.left}" y1="${yOf(value)}" x2="${PLOT.right}" y2="${yOf(value)}" stroke="${GRID_COLOUR}"/>`,
+    `<text class="value-label" x="${PLOT.left - 10}" y="${yOf(value) + 4}" text-anchor="end" font-size="13">${value}</text>`,
+  ]);
 }
 
 /**
