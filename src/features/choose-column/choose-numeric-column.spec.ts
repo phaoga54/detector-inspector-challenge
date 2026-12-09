@@ -20,7 +20,7 @@ describe("Choosing the numeric column to plot", () => {
       ["Phyllis Green", "1.524 m", "London"],
     );
 
-    expect(chooseNumericColumn([highJump])).toEqual({
+    expect(chooseNumericColumn([highJump])).toMatchObject({
       header: "Mark",
       values: [1.46, 1.485, 1.524],
     });
@@ -102,7 +102,7 @@ describe("Choosing the numeric column to plot", () => {
   it("still chooses a column in which a few cells are not numbers", () => {
     const withUnknown = table(["Time"], ["10.6"], ["unknown"], ["10.4"], ["10.3"]);
 
-    expect(chooseNumericColumn([withUnknown])).toEqual({
+    expect(chooseNumericColumn([withUnknown])).toMatchObject({
       header: "Time",
       values: [10.6, null, 10.4, 10.3],
     });
@@ -236,6 +236,34 @@ describe("Choosing the numeric column to plot", () => {
       const measurements = table(["Amount"], ...cells.map((cell) => [cell]));
 
       expect(chooseNumericColumn([measurements])?.header).toBe("Amount");
+    });
+  });
+
+  // The graph says what its values are measured in, so the column carries
+  // the unit its cells share.
+  describe("names the unit of the column", () => {
+    const unitOfColumn = (...cells: string[]) =>
+      chooseNumericColumn([table(["Value"], ...cells.map((cell) => [cell]))])?.unit;
+
+    it("takes the unit that its values share", () => {
+      expect(unitOfColumn("1.46 m", "1.485 m", "1.524 m")).toBe("m");
+      expect(unitOfColumn("2:01:39", "2:02:57")).toBe("seconds");
+      expect(unitOfColumn("$1,200", "$900 million")).toBe("$");
+    });
+
+    it("takes the unit of most values when a few differ", () => {
+      expect(unitOfColumn("1.46 m", "1.485 m", "5 ft", "", "1.60 m")).toBe("m");
+    });
+
+    it("names no unit when the values are bare numbers", () => {
+      expect(unitOfColumn("2.09", "2.10")).toBeNull();
+    });
+
+    // "5 ft" and "1.5 m" on one axis would be wrong either way; saying
+    // nothing is at least not a false claim.
+    it("names no unit when no unit is shared by most values", () => {
+      expect(unitOfColumn("1.46 m", "5 ft", "2 yd", "3")).toBeNull();
+      expect(unitOfColumn("1.46 m", "5 ft")).toBeNull();
     });
   });
 });
