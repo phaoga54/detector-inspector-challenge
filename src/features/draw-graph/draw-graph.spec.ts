@@ -301,5 +301,15 @@ describe("Drawing the graph of a column", () => {
     ])("adds the unit to the title: %j in %j → %j", (header, unit, title) => {
       expect(drawingOf(header, [1, 2], unit)("text.title").text()).toBe(title);
     });
+
+    // Many headers already say it: "Length (km)", "Height m".
+    it.each([
+      ["Length (km)", "km"],
+      ["Height m", "m"],
+      ["Change in %", "%"],
+      ["Revenue USD (in billions)", "USD"],
+    ])("does not repeat a unit the header already names: %j", (header, unit) => {
+      expect(drawingOf(header, [1, 2], unit)("text.title").text()).toBe(header);
+    });
   });
 });
