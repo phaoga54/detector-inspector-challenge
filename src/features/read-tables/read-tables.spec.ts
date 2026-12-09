@@ -24,4 +24,11 @@ describe("Reading the tables of a page", () => {
       },
     ]);
   });
+
+  describe("tells a data table from other uses of <table>", () => {
+
+    it("returns no tables for a page without any", () => {
+      expect(readTables("<p>No tables here.</p>")).toEqual([]);
+    });
+  });
 });
