@@ -237,4 +237,15 @@ describe("Reading a number from a table cell", () => {
   ])("a time is read as a number of seconds: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBeCloseTo(expected, 6);
   });
+
+  // Two numbers around a colon are written the same way for a time of day
+  // ("10:12"), a ratio ("16:10"), a score ("2:1") and a race time ("1:48").
+  // Nothing in the cell says which, so the cell is not read. A race time
+  // shows itself by its third part or by its fraction of a second.
+  it.each([["1:48"], ["16:10"], ["10:12"], ["0:59"]])(
+    "two whole numbers around a colon could be a ratio or a time of day: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
