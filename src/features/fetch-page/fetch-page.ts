@@ -5,6 +5,9 @@ const USER_AGENT = "wikipedia-table-plotter/0.1 (coding challenge)";
 // looking at a program that seems to have stopped.
 const DEFAULT_TIMEOUT_MS = 30_000;
 
+// "charset=ISO-8859-1", with or without quotes.
+const CHARSET = /charset\s*=\s*["']?([\w-]+)/i;
+
 interface Options {
   /** How long to wait for the whole page. The tests ask for less. */
   timeoutMs?: number;
@@ -47,13 +50,26 @@ export async function fetchPage(input: string, options: Options = {}): Promise<s
   }
 
   try {
-    return await response.text();
+    // Not response.text(): it reads every page as UTF-8.
+    const bytes = await response.arrayBuffer();
+    return decoderFor(response.headers.get("content-type") ?? "").decode(bytes);
   } catch (error) {
     // The headers arrived, the rest did not.
     throw explain(
       error,
       `The connection to ${url.host} was lost before the whole page arrived. Try again.`,
     );
+  }
+}
+
+/** Picks the decoder for the character set the page is written in. */
+function decoderFor(contentType: string): TextDecoder {
+  const named = contentType.match(CHARSET)?.[1];
+  try {
+    return new TextDecoder(named ?? "utf-8");
+  } catch {
+    // A name the decoder does not know. UTF-8 is what most pages use.
+    return new TextDecoder("utf-8");
   }
 }
 
