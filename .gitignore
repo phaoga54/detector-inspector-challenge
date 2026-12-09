@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+
+# Graphs made by running the program in this folder
+/*.png
