@@ -109,5 +109,18 @@ describe("Reading the tables of a page", () => {
       expect(onlyCell('<span style="display: none;">07000</span>7 m')).toBe("7 m");
       expect(onlyCell("<span hidden>0042</span>42")).toBe("42");
     });
+
+    it("joins the lines of a cell with single spaces", () => {
+      expect(onlyCell("1.46 m<br>(4 ft 9 in)\n")).toBe("1.46 m (4 ft 9 in)");
+      expect(onlyCell("1.46&nbsp;m")).toBe("1.46 m");
+    });
+
+    // A list or several paragraphs in one cell are shown on separate lines.
+    // Glued together, "1" and "2" would be read as the number 12.
+    it("keeps the blocks of a cell apart", () => {
+      expect(onlyCell("<ul><li>1</li><li>2</li></ul>")).toBe("1 2");
+      expect(onlyCell("<div>3</div><div>4</div>")).toBe("3 4");
+      expect(onlyCell("<p>5</p><p>6</p>")).toBe("5 6");
+    });
   });
 });
