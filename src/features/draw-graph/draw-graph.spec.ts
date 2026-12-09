@@ -82,4 +82,21 @@ describe("Drawing the graph of a column", () => {
       expect(linesOf(drawingOf("Mark", [1.5, 2.1, 1.2]))).toEqual([points]);
     });
   });
+
+  // A row without a value keeps its place. Drawing straight across it would
+  // claim a value the table does not give.
+  describe("breaks the line at a row without a value", () => {
+    const $ = drawingOf("Mark", [1.46, 1.485, null, 1.6, 1.62]);
+    const points = pointsOf($);
+
+    it("draws no point for that row", () => {
+      expect(points).toHaveLength(4);
+    });
+
+    it("leaves the place of that row empty", () => {
+      const columnWidth = points[1]!.x - points[0]!.x;
+
+      expect(points[2]!.x - points[1]!.x).toBeCloseTo(2 * columnWidth);
+    });
+  });
 });
