@@ -67,5 +67,18 @@ describe("Reading the tables of a page", () => {
       expect(outer?.rows).toHaveLength(1);
       expect(inner).toEqual({ headers: ["Mark"], rows: [["1.46 m"]] });
     });
+
+    // The challenge page has an empty <tr> after its header row. Read as a
+    // row, it would put a gap at the start of the graph.
+    it("skips a row that has no cells", () => {
+      const html = `
+        <table>
+          <tr><th>Mark</th></tr>
+          <tr></tr>
+          <tr><td>1.46 m</td></tr>
+        </table>`;
+
+      expect(readTables(html)[0]?.rows).toEqual([["1.46 m"]]);
+    });
   });
 });
