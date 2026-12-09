@@ -181,6 +181,8 @@ describe("Drawing the graph of a column", () => {
     it.each([
       ["large values that differ by one", [1_000_001, 1_000_005]],
       ["values that differ by two", [123_456, 123_458]],
+      ["very small values", [0.00001, 0.00002]],
+      ["values that differ in the sixth decimal", [2.000001, 2.000002]],
     ])("gives every level its own label for %s", (_name, values) => {
       const labels = textsOf(drawingOf("Value", values), "text.value-label");
 
