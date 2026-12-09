@@ -8,5 +8,6 @@ export interface Table {
 /** The column to plot. */
 export interface NumericColumn {
   header: string;
-  values: number[];
+  /** One entry per row, in row order. null marks a row without a value. */
+  values: (number | null)[];
 }
