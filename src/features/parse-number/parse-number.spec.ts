@@ -47,4 +47,13 @@ describe("Reading a number from a table cell", () => {
   ])("thousands separators are ignored: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  // "1,5" may be one and a half written the European way, or a typo. Either
+  // way it is not 15, so it is safer to plot nothing than a wrong number.
+  it.each([["1,5"], ["12,34"], ["1,2345"], ["1,,000"], [",500"]])(
+    "a comma that does not group three digits makes the cell unreadable: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
