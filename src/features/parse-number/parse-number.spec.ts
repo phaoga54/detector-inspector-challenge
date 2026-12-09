@@ -115,4 +115,23 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  // Footnote markers sit right against the value on Wikipedia.
+  it.each([
+    ["2,490[13]", 2490],
+    ["1.60 m[2]", 1.6],
+    ["31,900[17][18][19]", 31900],
+    ["71,321,000[r 2]", 71321000],
+  ])("a footnote marker is ignored: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
+
+  // Read as text, "[97]" is a symbol, a number and a symbol: it would be
+  // plotted as 97.
+  it.each([["[97]"], ["[# 92]"], ["[209][a]"]])(
+    "a cell that is only a footnote marker holds no value: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
