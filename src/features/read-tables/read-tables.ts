@@ -36,11 +36,42 @@ export function readTables(html: string): Table[] {
     return copy.text().replace(CONTROL_CHARACTERS, "").replace(/\s+/g, " ").trim();
   }
 
-  const textsOf = (row: Element | undefined) =>
-    $(row)
-      .children("th, td")
-      .toArray()
-      .map(visibleText);
+  /**
+   * Lays the rows out as a grid, one text per column in every row.
+   *
+   * A cell with rowspan or colspan covers several places in the grid. Its
+   * text is written into each of them, so that the cells after it stay
+   * under their own headers.
+   */
+  function layOut(rows: Element[]): string[][] {
+    const grid: string[][] = rows.map(() => []);
+
+    rows.forEach((row, rowIndex) => {
+      let column = 0;
+      for (const cell of $(row).children("th, td").toArray()) {
+        // Skip the places already taken by a cell that spans down from a
+        // row above.
+        while (grid[rowIndex]![column] !== undefined) column++;
+
+        const text = visibleText(cell);
+        const lastRow = Math.min(rowIndex + spanOf(cell, "rowspan"), rows.length);
+        const lastColumn = column + spanOf(cell, "colspan");
+        for (let r = rowIndex; r < lastRow; r++) {
+          for (let c = column; c < lastColumn; c++) grid[r]![c] = text;
+        }
+        column = lastColumn;
+      }
+    });
+
+    // A place no cell reached is an empty cell.
+    return grid.map((row) => Array.from(row, (text) => text ?? ""));
+  }
+
+  const spanOf = (cell: Element, attribute: "rowspan" | "colspan") => {
+    const span = Number.parseInt($(cell).attr(attribute) ?? "1", 10);
+    // A missing or broken value means one.
+    return Number.isNaN(span) || span < 1 ? 1 : span;
+  };
 
   /** The rows of this table, without the rows of any table inside it. */
   const rowsOf = (table: Element) =>
@@ -67,12 +98,8 @@ export function readTables(html: string): Table[] {
       // No header row: the table lays out a notice box, not data.
       if (headerIndex === -1) return [];
 
-      return [
-        {
-          headers: textsOf(rows[headerIndex]),
-          rows: rows.slice(headerIndex + 1).map(textsOf),
-        },
-      ];
+      const [headers = [], ...bodyRows] = layOut(rows.slice(headerIndex));
+      return [{ headers, rows: bodyRows }];
     });
 }
 
