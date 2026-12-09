@@ -171,4 +171,22 @@ describe("Reading the tables of a page", () => {
       expect(readTables(html)[0]?.rows[0]?.length).toBeLessThanOrEqual(1000);
     });
   });
+
+  // Many tables put a group name above the names of its columns, as in
+  // "GDP" above "2023" and "2024". The second row is part of the header: read
+  // as data, "2023" would become the first point of the graph.
+  describe("reads a header that takes more than one row", () => {
+    it("names each column by the header cells above it, top to bottom", () => {
+      const html = `
+        <table>
+          <tr><th rowspan="2">Country</th><th colspan="2">GDP</th></tr>
+          <tr><th>2023</th><th>2024</th></tr>
+          <tr><td>France</td><td>10</td><td>20</td></tr>
+        </table>`;
+
+      expect(readTables(html)).toEqual([
+        { headers: ["Country", "GDP 2023", "GDP 2024"], rows: [["France", "10", "20"]] },
+      ]);
+    });
+  });
 });
