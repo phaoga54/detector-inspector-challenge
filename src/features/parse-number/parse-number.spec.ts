@@ -177,4 +177,13 @@ describe("Reading a number from a table cell", () => {
   it.each([["--5"], ["-$-5"]])("two minus signs make the cell unreadable: %j → null", (cellText) => {
     expect(parseNumber(cellText)).toBeNull();
   });
+
+  // "–5" could be minus five typed with a dash, or the end of a range whose
+  // start is in another cell. Reading it as plus five would be a guess.
+  it.each([["–5"], ["— 5"]])(
+    "a dash that is not a minus sign makes the cell unreadable: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
