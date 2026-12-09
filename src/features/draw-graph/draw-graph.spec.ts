@@ -18,6 +18,17 @@ const pointsOf = ($: cheerio.CheerioAPI) =>
     .toArray()
     .map((point) => ({ x: Number($(point).attr("cx")), y: Number($(point).attr("cy")) }));
 
+// The points each line passes through, one list per line.
+const linesOf = ($: cheerio.CheerioAPI) =>
+  $("polyline.line")
+    .toArray()
+    .map((line) =>
+      ($(line).attr("points") ?? "").split(" ").map((pair) => {
+        const [x, y] = pair.split(",").map(Number);
+        return { x, y };
+      }),
+    );
+
 describe("Drawing the graph of a column", () => {
   it("shows the header of the column as the title", () => {
     const $ = drawingOf("Mark", [1.46, 1.485]);
@@ -65,6 +76,10 @@ describe("Drawing the graph of a column", () => {
         expect(y).toBeGreaterThan(0);
         expect(y).toBeLessThan(540);
       }
+    });
+
+    it("joins the points with one line", () => {
+      expect(linesOf(drawingOf("Mark", [1.5, 2.1, 1.2]))).toEqual([points]);
     });
   });
 });
