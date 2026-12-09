@@ -224,5 +224,18 @@ describe("Choosing the numeric column to plot", () => {
 
       expect(chooseNumericColumn([laureates])).toBeNull();
     });
+
+    // Four-digit numbers are not always years.
+    it.each([
+      ["heights written with a unit", ["1,915 m", "1,820 m", "1,640 m"]],
+      ["heights written with a bare unit", ["1915 m", "1820 m", "1640 m"]],
+      ["amounts beyond the range of years", ["1915", "2500", "3100"]],
+      ["amounts with decimals", ["1915.5", "1820.25", "1640.0"]],
+      ["a single four-digit number", ["1915"]],
+    ])("still chooses %s", (_name, cells) => {
+      const measurements = table(["Amount"], ...cells.map((cell) => [cell]));
+
+      expect(chooseNumericColumn([measurements])?.header).toBe("Amount");
+    });
   });
 });
