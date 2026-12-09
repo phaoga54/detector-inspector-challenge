@@ -5,6 +5,23 @@ const USER_AGENT = "wikipedia-table-plotter/0.1 (coding challenge)";
  * Takes what the user typed and returns the HTML of that page.
  */
 export async function fetchPage(input: string): Promise<string> {
-  const response = await fetch(input, { headers: { "user-agent": USER_AGENT } });
+  const url = webAddressFrom(input);
+  const response = await fetch(url, { headers: { "user-agent": USER_AGENT } });
   return response.text();
+}
+
+/**
+ * Reads the text as the address of a web page.
+ *
+ * Only http and https count. "file:" would read from the user's own disk,
+ * and the other schemes do not lead to web pages.
+ */
+function webAddressFrom(input: string): URL {
+  const url = URL.canParse(input) ? new URL(input) : null;
+  if (url === null || !["http:", "https:"].includes(url.protocol)) {
+    throw new Error(
+      `"${input}" is not a valid URL. Give the address of a web page, starting with http:// or https://.`,
+    );
+  }
+  return url;
 }
