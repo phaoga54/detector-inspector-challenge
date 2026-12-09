@@ -65,6 +65,9 @@ export function parseNumber(cellText: string): number | null {
   if (minusBefore && minusAfter) return null;
 
   const value = Number(number!.replaceAll(",", ""));
+  // A run of several hundred digits becomes Infinity, which cannot be plotted.
+  if (!Number.isFinite(value)) return null;
+
   return minusBefore || minusAfter ? -value : value;
 }
 
