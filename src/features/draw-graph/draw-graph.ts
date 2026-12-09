@@ -85,9 +85,16 @@ export function drawGraph(column: NumericColumn): string {
   ].join("\n");
 }
 
-/** The header of the column, followed by its unit: "Mark (m)". */
+/**
+ * The header of the column, followed by its unit: "Mark (m)".
+ *
+ * Many headers name the unit already, as "Length (km)" and "Height m" do.
+ * The header is compared word by word, because "Mark" contains an "m" but
+ * does not name metres.
+ */
 function titleOf({ header, unit }: NumericColumn): string {
-  return unit === null ? header : `${header} (${unit})`;
+  const wordsOfHeader = header.split(/[\s()[\],]+/);
+  return unit === null || wordsOfHeader.includes(unit) ? header : `${header} (${unit})`;
 }
 
 /**
