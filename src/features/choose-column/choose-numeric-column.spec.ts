@@ -96,4 +96,15 @@ describe("Choosing the numeric column to plot", () => {
   ])("returns null for %s", (_name, tables) => {
     expect(chooseNumericColumn(tables)).toBeNull();
   });
+
+  // Real columns are not clean: a value may be missing, or written in words.
+  // The column is numeric when more than half of its filled cells are numbers.
+  it("still chooses a column in which a few cells are not numbers", () => {
+    const withUnknown = table(["Time"], ["10.6"], ["unknown"], ["10.4"], ["10.3"]);
+
+    expect(chooseNumericColumn([withUnknown])).toEqual({
+      header: "Time",
+      values: [10.6, null, 10.4, 10.3],
+    });
+  });
 });
