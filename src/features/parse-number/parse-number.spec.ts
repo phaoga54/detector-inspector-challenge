@@ -304,4 +304,21 @@ describe("Reading a number from a table cell", () => {
   ])("a k written against the number is a thousand: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  it.each([
+    ["5 m", 5],
+    ["8 t", 8],
+    ["5 K", 5],
+    ["3 b", 3],
+  ])("without a currency symbol a single letter is a unit: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
+
+  // The scale replaces the unit; a second word would make a title.
+  it.each([["$900 million USD"], ["1.2 million km"]])(
+    "a scale word followed by another word is not read: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
