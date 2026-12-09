@@ -25,13 +25,12 @@ export async function saveImage(
 
 /** The header comes from a web page, so it is made safe before use. */
 function safeForFileName(header: string): string {
-  return (
-    header
-      .replace(NOT_FOR_FILE_NAMES, "-")
-      // Windows drops dots and spaces from the ends of a name, and a name
-      // that starts with dots points at another folder.
-      .replace(/^[.\s]+|[.\s]+$/g, "")
-  );
+  const safe = header
+    .replace(NOT_FOR_FILE_NAMES, "-")
+    // Windows drops dots and spaces from the ends of a name, and a name
+    // that starts with dots points at another folder.
+    .replace(/^[.\s]+|[.\s]+$/g, "");
+  return safe === "" ? "column" : safe;
 }
 
 /** The local date and time as "YYYYMMDD-HHmmss", which sorts by age. */
