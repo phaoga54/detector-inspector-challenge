@@ -119,4 +119,38 @@ describe("Choosing the numeric column to plot", () => {
 
     expect(chooseNumericColumn([halfAndHalf])).toBeNull();
   });
+
+  // "Rank" and "No." are full of numbers and usually stand first, so they
+  // would win every time. But they only count the rows: plotted, they give
+  // the same straight line for every table.
+  describe("does not choose a column that only counts the rows", () => {
+    it("skips a rank that goes 1, 2, 3", () => {
+      const ranked = table(
+        ["Rank", "Length"],
+        ["1", "6,650 km"],
+        ["2", "6,400 km"],
+        ["3", "6,300 km"],
+      );
+
+      expect(chooseNumericColumn([ranked])?.header).toBe("Length");
+    });
+
+    it("skips a rank in which rows share a place", () => {
+      const tied = table(
+        ["Rank", "Average"],
+        ["1", ".366"],
+        ["2", ".358"],
+        ["2", ".358"],
+        ["4", ".356"],
+      );
+
+      expect(chooseNumericColumn([tied])?.header).toBe("Average");
+    });
+
+    it("returns null when a counter is the only column with numbers", () => {
+      const onlyCounter = table(["No.", "Name"], ["1", "Hydrogen"], ["2", "Helium"]);
+
+      expect(chooseNumericColumn([onlyCounter])).toBeNull();
+    });
+  });
 });
