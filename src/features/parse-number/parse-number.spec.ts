@@ -263,4 +263,11 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it.each([["2:1"], ["16:9"], ["1:02:3"], ["1:02:03:04"], ["1:2:03"]])(
+    "digits around a colon that do not form a time are not a value: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
