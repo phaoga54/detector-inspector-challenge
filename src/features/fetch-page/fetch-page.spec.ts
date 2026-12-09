@@ -120,4 +120,20 @@ describe("Fetching the page at a URL", () => {
       );
     });
   });
+
+  // Not every page is written in UTF-8. Read with the wrong alphabet, "ö"
+  // and "€" turn into "�", in the title of the graph and in the file name.
+  describe("reads the page in the character set it is written in", () => {
+    // "Größe" as the bytes of ISO-8859-1, where ö is 0xF6 and ß is 0xDF.
+    const latin1 = (text: string) => Buffer.from(text, "latin1");
+
+    it("follows the character set named by the server", async () => {
+      const url = await serverThat((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html; charset=ISO-8859-1" });
+        response.end(latin1("<th>Größe</th>"));
+      });
+
+      expect(await fetchPage(url)).toBe("<th>Größe</th>");
+    });
+  });
 });
