@@ -71,7 +71,7 @@ export function drawGraph(column: NumericColumn): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" font-family="Helvetica, Arial, sans-serif" fill="${TEXT_COLOUR}">`,
     `<rect width="100%" height="100%" fill="white"/>`,
-    `<text class="title" x="${WIDTH / 2}" y="36" text-anchor="middle" font-size="22" font-weight="bold">${escapeXml(column.header)}</text>`,
+    `<text class="title" x="${WIDTH / 2}" y="36" text-anchor="middle" font-size="22" font-weight="bold">${escapeXml(titleOf(column))}</text>`,
     ...valueAxis(scale),
     ...rowAxis(scale, column.values.length),
     ...unbrokenRuns(places).map(
@@ -83,6 +83,11 @@ export function drawGraph(column: NumericColumn): string {
     ),
     `</svg>`,
   ].join("\n");
+}
+
+/** The header of the column, followed by its unit: "Mark (m)". */
+function titleOf({ header, unit }: NumericColumn): string {
+  return unit === null ? header : `${header} (${unit})`;
 }
 
 /**
