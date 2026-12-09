@@ -83,5 +83,17 @@ describe("Fetching the page at a URL", () => {
         "Could not reach 127.0.0.1:1. Check the address and your internet connection.",
       );
     });
+
+    it("reports a connection that is lost while the page is arriving", async () => {
+      const url = await serverThat((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html", "content-length": "1000" });
+        response.write("<table>");
+        // Later, so that the start of the page is on its way before the
+        // connection goes.
+        setTimeout(() => response.destroy(), 50);
+      });
+
+      await expect(fetchPage(url)).rejects.toThrow(/connection to 127\.0\.0\.1:\d+ was lost/);
+    });
   });
 });
