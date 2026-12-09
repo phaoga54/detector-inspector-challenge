@@ -1,5 +1,9 @@
+// A comma must group exactly three digits. "1,5" may be a decimal comma or
+// a typo; it is not 15.
+const WHOLE_PART = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
+
 // ".371" counts: sports tables drop the leading zero.
-const NUMBER = /^-?([\d,]+(\.\d+)?|\.\d+)$/;
+const NUMBER = new RegExp(`^-?(${WHOLE_PART}(\\.\\d+)?|\\.\\d+)$`);
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
