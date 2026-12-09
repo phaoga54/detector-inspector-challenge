@@ -7,6 +7,9 @@ import type { Table } from "../../shared/table";
 // <sup class="reference">[1]</sup>.
 const NOT_CELL_TEXT = "style, script, sup.reference";
 
+// Elements the page shows on a line of their own.
+const BLOCKS = "p, div, li, dd, dt, tr, h1, h2, h3, h4, h5, h6";
+
 /**
  * Turns the HTML of a page into its tables: for each one, the text of the
  * header cells and the text of the cells in each row.
@@ -14,13 +17,17 @@ const NOT_CELL_TEXT = "style, script, sup.reference";
 export function readTables(html: string): Table[] {
   const $ = cheerio.load(html);
 
-  /** The text of a cell as it is shown on the page. */
+  /** The text of a cell as it is shown on the page, on one line. */
   function visibleText(cell: Element): string {
     const copy = $(cell).clone();
     copy.find(NOT_CELL_TEXT).remove();
     copy.find("[hidden]").remove();
     copy.find("[style]").filter((_, element) => isHidden($(element).attr("style"))).remove();
-    return copy.text().trim();
+    // The page shows these on lines of their own. Without a space in their
+    // place, "<li>1</li><li>2</li>" would be read as the number 12.
+    copy.find("br").replaceWith(" ");
+    copy.find(BLOCKS).before(" ").after(" ");
+    return copy.text().replace(/\s+/g, " ").trim();
   }
 
   const textsOf = (row: Element | undefined) =>
