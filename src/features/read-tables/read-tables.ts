@@ -15,6 +15,13 @@ export function readTables(html: string): Table[] {
       .toArray()
       .map((cell) => $(cell).text().trim());
 
+  /** The rows of this table, without the rows of any table inside it. */
+  const rowsOf = (table: Element) =>
+    $(table)
+      .find("tr")
+      .toArray()
+      .filter((row) => $(row).closest("table").is(table));
+
   // A header row is made only of header cells. A body row may start with
   // one too (<th scope="row">), so one header cell is not enough.
   const isHeaderRow = (row: Element) => {
@@ -25,7 +32,7 @@ export function readTables(html: string): Table[] {
   return $("table")
     .toArray()
     .flatMap((table) => {
-      const rows = $(table).find("tr").toArray();
+      const rows = rowsOf(table);
       const headerIndex = rows.findIndex(isHeaderRow);
       // No header row: the table lays out a notice box, not data.
       if (headerIndex === -1) return [];
