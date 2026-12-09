@@ -16,4 +16,13 @@ describe("Reading a number from a table cell", () => {
   ])("a plain number is read as it is: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  // An empty cell is not zero: plotted as 0 it would drag the line to the
+  // bottom of the graph for a value the table never gave.
+  it.each([[""], ["   "], ["Paris"], ["—"], ["n/a"]])(
+    "a cell without a number holds no value: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
