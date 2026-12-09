@@ -134,4 +134,15 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  // A title that starts with a number is not a measurement. What tells them
+  // apart: a unit is one word, a title is several.
+  it.each([
+    ["432 Park Avenue"],
+    ["20,000 Leagues Under the Sea"],
+    ["2001: A Space Odyssey"],
+    ["2 World Trade Center"],
+  ])("more than one word after the number is a title, not a unit: %j → null", (cellText) => {
+    expect(parseNumber(cellText)).toBeNull();
+  });
 });
