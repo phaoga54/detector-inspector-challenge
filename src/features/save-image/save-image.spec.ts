@@ -42,4 +42,20 @@ describe("Saving the image", () => {
 
     expect(basename(path)).toBe("Mark - 20260102-030405.png");
   });
+
+  // A header comes from a web page and may hold anything. "/" would be read
+  // as a folder, and Windows refuses the other characters.
+  describe("makes the header safe to use as a file name", () => {
+    const nameFor = async (header: string) => basename(await saveImage(folder, header, made, image));
+
+    it.each([
+      ["Speed km/h", "Speed km-h"],
+      ['Gain <b>: "x"?', "Gain -b-- -x--"],
+      ["up\\down|a*b", "up-down-a-b"],
+      ["../../outside", "-..-outside"],
+    ])("replaces characters a file name cannot hold: %j → %j", async (header, safeHeader) => {
+      expect(await nameFor(header)).toBe(`${safeHeader} - 20261207-143005.png`);
+      expect(await readdir(folder)).toHaveLength(1);
+    });
+  });
 });
