@@ -50,6 +50,19 @@ const ANY_NUMERAL = /\p{N}/u;
 // A hyphen or any of the longer dashes, after optional spaces.
 const STARTS_WITH_DASH = /^\s*\p{Pd}/u;
 
+// Words that say how large the number is, not what it measures. They are
+// never units, so reading them as one would plot "$900 million" above
+// "$1.2 billion".
+const SCALE_WORDS: Record<string, number> = {
+  thousand: 1e3,
+  million: 1e6,
+  mn: 1e6,
+  billion: 1e9,
+  bn: 1e9,
+  trillion: 1e12,
+  tn: 1e12,
+};
+
 // English month names, in full or shortened, with an optional full stop.
 const MONTH =
   /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
@@ -75,11 +88,18 @@ export function parseNumber(cellText: string): number | null {
   // Two minus signs are not a negative number written twice.
   if (minusBefore && minusAfter) return null;
 
-  const value = number!.includes(":") ? secondsIn(number!) : Number(number!.replaceAll(",", ""));
+  const written = number!.includes(":") ? secondsIn(number!) : Number(number!.replaceAll(",", ""));
+  const value = written * scaleIn(unit!);
   // A run of several hundred digits becomes Infinity, which cannot be plotted.
   if (!Number.isFinite(value)) return null;
 
   return minusBefore || minusAfter ? -value : value;
+}
+
+/** The number that a scale word after the value stands for, or 1. */
+function scaleIn(textAfterNumber: string): number {
+  const word = textAfterNumber.match(/\p{L}+/u)?.[0].toLowerCase() ?? "";
+  return SCALE_WORDS[word] ?? 1;
 }
 
 /**
