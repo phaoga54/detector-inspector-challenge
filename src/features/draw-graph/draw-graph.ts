@@ -52,17 +52,22 @@ function placePoints(values: (number | null)[]): (Point | null)[] {
   const lowest = Math.min(...numbers);
   const highest = Math.max(...numbers);
 
-  const columnWidth = (PLOT.right - PLOT.left) / (values.length - 1);
-  const heightPerUnit = (PLOT.bottom - PLOT.top) / (highest - lowest);
+  // With one row there is no distance between rows, and with equal values
+  // there is no distance between heights. Dividing by that zero would place
+  // nothing, so such a column is drawn in the middle instead.
+  const xOf = (row: number) =>
+    values.length === 1
+      ? (PLOT.left + PLOT.right) / 2
+      : PLOT.left + (row * (PLOT.right - PLOT.left)) / (values.length - 1);
+
+  // SVG counts y from the top, so a larger value gets a smaller y.
+  const yOf = (value: number) =>
+    highest === lowest
+      ? (PLOT.top + PLOT.bottom) / 2
+      : PLOT.bottom - ((value - lowest) * (PLOT.bottom - PLOT.top)) / (highest - lowest);
 
   return values.map((value, row) =>
-    value === null
-      ? null
-      : {
-          x: rounded(PLOT.left + row * columnWidth),
-          // SVG counts y from the top, so a larger value gets a smaller y.
-          y: rounded(PLOT.bottom - (value - lowest) * heightPerUnit),
-        },
+    value === null ? null : { x: rounded(xOf(row)), y: rounded(yOf(value)) },
   );
 }
 
