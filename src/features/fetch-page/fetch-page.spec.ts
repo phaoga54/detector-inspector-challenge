@@ -157,5 +157,23 @@ describe("Fetching the page at a URL", () => {
 
       expect(await fetchPage(url)).toContain("<th>Größe</th>");
     });
+
+    it("reads a page that names no character set as UTF-8", async () => {
+      const url = await serverThat((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html" });
+        response.end("<th>Größe 高さ</th>");
+      });
+
+      expect(await fetchPage(url)).toBe("<th>Größe 高さ</th>");
+    });
+
+    it("reads a page that names an unknown character set as UTF-8", async () => {
+      const url = await serverThat((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html; charset=klingon-1" });
+        response.end("<th>Größe</th>");
+      });
+
+      expect(await fetchPage(url)).toBe("<th>Größe</th>");
+    });
   });
 });
