@@ -14,9 +14,10 @@
 // means the number belongs to a name, as in "Apollo 11".
 const CURRENCY_CODE = "(?:[A-Z]{1,3}(?=\\p{Sc}))?";
 
-// "$", "€", "~", ">", "+". Never a letter or a digit, and none of the
-// characters a number is written with: the point, the comma and the minus.
-const SYMBOL = "[^\\p{L}\\p{N}.,\\-]*";
+// "$", "€", "~", ">", "+". Never a letter or a digit, and not the point or
+// comma a number is written with. Never a dash either: "–5" may be minus
+// five or the end of a range, so it is left unread.
+const SYMBOL = "[^\\p{L}\\p{N}\\p{Pd}.,]*";
 
 // A minus may come before or after the symbol: "-$5" and "$-5".
 const MINUS = "-?";
