@@ -224,5 +224,17 @@ describe("Drawing the graph of a column", () => {
         expect(labels.at(-1)).toBe(String(rowCount));
       },
     );
+
+    // The last row always gets a label. The regular label before it must
+    // not be so close that the two numbers run into each other.
+    it.each([[23], [30], [58], [110]])(
+      "keeps the labels of %d rows apart",
+      (rowCount) => {
+        const places = rowLabelsOf(rowCount).map((label) => label.x);
+        const gaps = places.slice(1).map((x, index) => x - places[index]!);
+
+        expect(Math.min(...gaps)).toBeGreaterThan(40);
+      },
+    );
   });
 });
