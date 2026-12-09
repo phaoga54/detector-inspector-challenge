@@ -96,4 +96,23 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  // Wikipedia shows a second way of writing the value in round brackets,
+  // most often the imperial conversion.
+  it.each([
+    ["1.485 m (4 ft 10+1⁄4 in)", 1.485],
+    ["(provisional) 12", 12],
+    ["1.482 m (4 ft (approx.) 10 in)", 1.482],
+    ["3,000 (2019)", 3000],
+  ])("text in round brackets is ignored: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
+
+  // A number that exists only inside brackets is a remark, not the value.
+  it.each([["(12)"], ["($5)"]])(
+    "a cell that is only bracketed text holds no value: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
