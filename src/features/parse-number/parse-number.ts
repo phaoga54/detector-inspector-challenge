@@ -9,6 +9,11 @@
  * The whole cell must fit this shape.
  */
 
+// The letters of a currency code count as part of the symbol only when the
+// symbol itself follows: "US$", "NZ$". Any other letter before the number
+// means the number belongs to a name, as in "Apollo 11".
+const CURRENCY_CODE = "(?:[A-Z]{1,3}(?=\\p{Sc}))?";
+
 // "$", "€", "~", ">", "+". Never a letter or a digit, and none of the
 // characters a number is written with: the point, the comma and the minus.
 const SYMBOL = "[^\\p{L}\\p{N}.,\\-]*";
@@ -31,7 +36,7 @@ const UNIT = "\\D*";
 const MONTH =
   /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
 
-const VALUE_SHAPE = new RegExp(`^${SYMBOL}(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
+const VALUE_SHAPE = new RegExp(`^${CURRENCY_CODE}${SYMBOL}(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
