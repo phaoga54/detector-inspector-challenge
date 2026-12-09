@@ -145,4 +145,12 @@ describe("Reading a number from a table cell", () => {
   ])("more than one word after the number is a title, not a unit: %j → null", (cellText) => {
     expect(parseNumber(cellText)).toBeNull();
   });
+
+  // Tables of fixtures and seasons give the day and month without a year.
+  it.each([["20 May"], ["13 Jun"], ["1 September"], ["24 Sept."]])(
+    "a number followed by a month is a date: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
