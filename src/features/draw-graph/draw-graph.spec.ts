@@ -17,4 +17,13 @@ describe("Drawing the graph of a column", () => {
 
     expect($("text.title").text()).toBe("Mark");
   });
+
+  // A header is text from a web page. Written into the picture unchanged,
+  // "<" or "&" would break the picture or change what it draws.
+  it("shows a header with special characters as plain text", () => {
+    const $ = drawingOf('Gain <b> & "loss"', [1, 2]);
+
+    expect($("text.title").text()).toBe('Gain <b> & "loss"');
+    expect($("b")).toHaveLength(0);
+  });
 });
