@@ -95,5 +95,29 @@ describe("Fetching the page at a URL", () => {
 
       await expect(fetchPage(url)).rejects.toThrow(/connection to 127\.0\.0\.1:\d+ was lost/);
     });
+
+    // The program waits 30 seconds for a page. The tests ask for less, so
+    // that they do not take that long.
+    it.each([
+      [
+        "never answers",
+        () => {
+          // Nothing: the request is left hanging.
+        },
+      ],
+      [
+        "starts the page and never finishes it",
+        ((_request, response) => {
+          response.writeHead(200, { "content-type": "text/html" });
+          response.write("<table>");
+        }) satisfies RequestListener,
+      ],
+    ])("stops waiting for a server that %s", async (_name, answer) => {
+      const url = await serverThat(answer);
+
+      await expect(fetchPage(url, { timeoutMs: 200 })).rejects.toThrow(
+        /did not answer within 0\.2 seconds/,
+      );
+    });
   });
 });
