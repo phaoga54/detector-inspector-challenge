@@ -34,12 +34,17 @@ const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 // if it were read, as in "1,5" or "5 ft 10 in".
 const UNIT = "\\D*";
 
+// A hyphen or any of the longer dashes, after optional spaces.
+const STARTS_WITH_DASH = /^\s*\p{Pd}/u;
+
 // English month names, in full or shortened, with an optional full stop.
 const MONTH =
   /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
 
 const VALUE_SHAPE = new RegExp(
-  `^(?<minusBefore>${MINUS})${CURRENCY_CODE}${SYMBOL}(?<minusAfter>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
+  `^(?<minusBefore>${MINUS})${CURRENCY_CODE}${SYMBOL}(?<minusAfter>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`,
+  "u",
+);
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
@@ -66,6 +71,9 @@ export function parseNumber(cellText: string): number | null {
  * "2001: A Space Odyssey". The one word must not be a month name.
  */
 function isUnit(textAfterNumber: string): boolean {
+  // "2019–" and "1999–present" are ranges whose end is missing or in words.
+  if (STARTS_WITH_DASH.test(textAfterNumber)) return false;
+
   const words = textAfterNumber.split(/\s+/).filter((part) => /\p{L}/u.test(part));
   if (words.length > 1) return false;
 
