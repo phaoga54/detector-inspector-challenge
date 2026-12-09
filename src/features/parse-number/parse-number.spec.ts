@@ -25,4 +25,18 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it.each([
+    // Wikipedia writes negative numbers with the minus sign "−" (U+2212),
+    // which is a different character from the hyphen on a keyboard.
+    ["−3.5", -3.5],
+    ["  2.09  ", 2.09],
+    // A non-breaking space, as Wikipedia puts around values.
+    [" 2.09\n", 2.09],
+    // Sports tables write averages without the leading zero.
+    [".371", 0.371],
+    ["-.5", -0.5],
+  ])("a number is read however it is typed: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
