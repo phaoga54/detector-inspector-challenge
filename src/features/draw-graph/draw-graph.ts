@@ -145,7 +145,9 @@ function labelledRows(rowCount: number): number[] {
   // The step that takes MAX_ROW_LABELS labels from the first row to the last.
   const step = Math.max(1, Math.ceil((rowCount - 1) / (MAX_ROW_LABELS - 1)));
   const rows: number[] = [];
-  for (let row = 1; row <= rowCount; row += step) rows.push(row);
+  // The regular labels stop half a step short of the last row, so that the
+  // label of the last row never runs into the one before it.
+  for (let row = 1; row <= rowCount - step / 2; row += step) rows.push(row);
   if (rows.at(-1) !== rowCount) rows.push(rowCount);
   return rows;
 }
