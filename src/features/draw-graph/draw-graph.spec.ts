@@ -237,4 +237,13 @@ describe("Drawing the graph of a column", () => {
       },
     );
   });
+
+  // The step that removes control characters from a cell may not be the
+  // only way a header reaches this function. A character that XML does not
+  // allow would make the whole picture unreadable.
+  it("leaves characters that a picture cannot hold out of the title", () => {
+    const $ = drawingOf("Ma\u0001rk\u001b", [1, 2]);
+
+    expect($("text.title").text()).toBe("Mark");
+  });
 });
