@@ -126,4 +126,12 @@ describe("Drawing the graph of a column", () => {
       expect(points.map((point) => point.y)).toEqual([270, 270, 270]);
     });
   });
+
+  // A long table must not be too much for the program. 200,000 rows is far
+  // more than any page, and enough to show a limit if there is one.
+  it("draws a column of 200,000 values", () => {
+    const values = Array.from({ length: 200_000 }, (_, row) => row % 100);
+
+    expect(pointsOf(drawingOf("Count", values))).toHaveLength(200_000);
+  });
 });
