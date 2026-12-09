@@ -160,5 +160,20 @@ describe("Drawing the graph of a column", () => {
       expect(levelHeights.at(0)).toBe(highest!.y);
       expect(levelHeights.at(-1)).toBe(lowest!.y);
     });
+
+    it("writes large values with thousands separators", () => {
+      const labels = textsOf(drawingOf("Population", [1_000_000, 8_232_000_000]), "text.value-label");
+
+      expect(labels.at(0)).toBe("8,232,000,000");
+      expect(labels.at(-1)).toBe("1,000,000");
+    });
+
+    // Arithmetic on decimals leaves tails: the level below 1.1 comes out as
+    // 0.9000000000000001. Written in full it would run off the picture.
+    it("writes a level between two values without a tail of digits", () => {
+      const labels = textsOf(drawingOf("Mark", [0.3, 1.1]), "text.value-label");
+
+      expect(labels).toEqual(["1.1", "0.9", "0.7", "0.5", "0.3"]);
+    });
   });
 });
