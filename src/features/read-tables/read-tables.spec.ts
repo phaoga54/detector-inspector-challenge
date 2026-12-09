@@ -129,4 +129,34 @@ describe("Reading the tables of a page", () => {
       expect(onlyCell("Ma&#1;rk&#27;")).toBe("Mark");
     });
   });
+
+  // A cell may cover several rows or columns. Unless it is repeated in each
+  // place it covers, the cells after it land under the wrong header.
+  describe("keeps every cell under its own header", () => {
+    it("repeats a cell that spans several rows in each of those rows", () => {
+      const html = `
+        <table>
+          <tr><th>Venue</th><th>Mark</th></tr>
+          <tr><td rowspan="2">London</td><td>1.46 m</td></tr>
+          <tr><td>1.485 m</td></tr>
+          <tr><td>Paris</td><td>1.524 m</td></tr>
+        </table>`;
+
+      expect(readTables(html)[0]?.rows).toEqual([
+        ["London", "1.46 m"],
+        ["London", "1.485 m"],
+        ["Paris", "1.524 m"],
+      ]);
+    });
+
+    it("repeats a cell that spans several columns in each of those columns", () => {
+      const html = `
+        <table>
+          <tr><th>Athlete</th><th>Indoor</th><th>Outdoor</th></tr>
+          <tr><td>Nancy Voorhees</td><td colspan="2">1.46 m</td></tr>
+        </table>`;
+
+      expect(readTables(html)[0]?.rows).toEqual([["Nancy Voorhees", "1.46 m", "1.46 m"]]);
+    });
+  });
 });
