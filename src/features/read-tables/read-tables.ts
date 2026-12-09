@@ -18,6 +18,8 @@ export function readTables(html: string): Table[] {
   function visibleText(cell: Element): string {
     const copy = $(cell).clone();
     copy.find(NOT_CELL_TEXT).remove();
+    copy.find("[hidden]").remove();
+    copy.find("[style]").filter((_, element) => isHidden($(element).attr("style"))).remove();
     return copy.text().trim();
   }
 
@@ -59,4 +61,10 @@ export function readTables(html: string): Table[] {
         },
       ];
     });
+}
+
+// Wikipedia hides sort keys with an inline style, written with or without a
+// space after the colon.
+function isHidden(style: string | undefined): boolean {
+  return /display:\s*none/i.test(style ?? "");
 }
