@@ -22,7 +22,15 @@ export async function fetchPage(input: string): Promise<string> {
       `The page could not be fetched: the server answered ${response.status} ${response.statusText}.`,
     );
   }
-  return response.text();
+
+  try {
+    return await response.text();
+  } catch {
+    // The headers arrived, the rest did not.
+    throw new Error(
+      `The connection to ${url.host} was lost before the whole page arrived. Try again.`,
+    );
+  }
 }
 
 /**
