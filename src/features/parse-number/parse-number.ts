@@ -63,12 +63,17 @@ const SCALE_WORDS: Record<string, number> = {
   tn: 1e12,
 };
 
+// One letter is not enough to tell a scale from a unit: "5 m" is five
+// metres and "8 t" is eight tonnes. After a currency symbol it can only be
+// a scale, as in "£5m".
+const SCALE_LETTERS_AFTER_MONEY: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 };
+
 // English month names, in full or shortened, with an optional full stop.
 const MONTH =
   /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
 
 const VALUE_SHAPE = new RegExp(
-  `^(?<minusBefore>${MINUS})${CURRENCY_CODE}${SYMBOL}(?<minusAfter>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`,
+  `^(?<minusBefore>${MINUS})${CURRENCY_CODE}(?<symbol>${SYMBOL})(?<minusAfter>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`,
   "u",
 );
 
@@ -80,7 +85,10 @@ export function parseNumber(cellText: string): number | null {
   const match = tidy(cellText).match(VALUE_SHAPE);
   if (match === null) return null;
 
-  const { minusBefore, minusAfter, number, unit } = match.groups as Record<string, string>;
+  const { minusBefore, symbol, minusAfter, number, unit } = match.groups as Record<
+    string,
+    string
+  >;
   if (!isUnit(unit!)) return null;
   // A time carries its own units. A word after it changes what it means:
   // "12:30:00 pm" is a time of day, not a duration.
@@ -89,7 +97,7 @@ export function parseNumber(cellText: string): number | null {
   if (minusBefore && minusAfter) return null;
 
   const written = number!.includes(":") ? secondsIn(number!) : Number(number!.replaceAll(",", ""));
-  const value = written * scaleIn(unit!);
+  const value = written * scaleIn(unit!, /\p{Sc}/u.test(symbol!));
   // A run of several hundred digits becomes Infinity, which cannot be plotted.
   if (!Number.isFinite(value)) return null;
 
@@ -97,9 +105,9 @@ export function parseNumber(cellText: string): number | null {
 }
 
 /** The number that a scale word after the value stands for, or 1. */
-function scaleIn(textAfterNumber: string): number {
+function scaleIn(textAfterNumber: string, isMoney: boolean): number {
   const word = textAfterNumber.match(/\p{L}+/u)?.[0].toLowerCase() ?? "";
-  return SCALE_WORDS[word] ?? 1;
+  return SCALE_WORDS[word] ?? (isMoney ? SCALE_LETTERS_AFTER_MONEY[word] : undefined) ?? 1;
 }
 
 /**
