@@ -79,4 +79,33 @@ describe("Saving the image", () => {
       );
     });
   });
+
+  // The time in the name is exact to the second. Two runs within the same
+  // second would pick the same name, and the second would silently replace
+  // the image of the first.
+  describe("never replaces an image that is already there", () => {
+    it("adds a number to the name when it is taken", async () => {
+      const first = await saveImage(folder, "Mark", made, Buffer.from("first"));
+      const second = await saveImage(folder, "Mark", made, Buffer.from("second"));
+      const third = await saveImage(folder, "Mark", made, Buffer.from("third"));
+
+      expect([first, second, third].map((path) => basename(path))).toEqual([
+        "Mark - 20261207-143005.png",
+        "Mark - 20261207-143005 (2).png",
+        "Mark - 20261207-143005 (3).png",
+      ]);
+      expect((await readFile(first)).toString()).toBe("first");
+      expect((await readFile(second)).toString()).toBe("second");
+      expect((await readFile(third)).toString()).toBe("third");
+    });
+
+    it("gives each of several saves at the same moment a file of its own", async () => {
+      const paths = await Promise.all(
+        ["a", "b", "c", "d", "e"].map((content) => saveImage(folder, "Mark", made, Buffer.from(content))),
+      );
+
+      expect(new Set(paths).size).toBe(5);
+      expect(await readdir(folder)).toHaveLength(5);
+    });
+  });
 });
