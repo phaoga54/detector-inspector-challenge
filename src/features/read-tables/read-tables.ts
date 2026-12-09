@@ -2,6 +2,11 @@ import * as cheerio from "cheerio";
 import type { Element } from "domhandler";
 import type { Table } from "../../shared/table";
 
+// Parts of a cell that the reader of the page never sees as its text:
+// style sheets and scripts, and the footnote markers Wikipedia adds as
+// <sup class="reference">[1]</sup>.
+const NOT_CELL_TEXT = "style, script, sup.reference";
+
 /**
  * Turns the HTML of a page into its tables: for each one, the text of the
  * header cells and the text of the cells in each row.
@@ -9,11 +14,18 @@ import type { Table } from "../../shared/table";
 export function readTables(html: string): Table[] {
   const $ = cheerio.load(html);
 
+  /** The text of a cell as it is shown on the page. */
+  function visibleText(cell: Element): string {
+    const copy = $(cell).clone();
+    copy.find(NOT_CELL_TEXT).remove();
+    return copy.text().trim();
+  }
+
   const textsOf = (row: Element | undefined) =>
     $(row)
       .children("th, td")
       .toArray()
-      .map((cell) => $(cell).text().trim());
+      .map(visibleText);
 
   /** The rows of this table, without the rows of any table inside it. */
   const rowsOf = (table: Element) =>
