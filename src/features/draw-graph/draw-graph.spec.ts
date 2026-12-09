@@ -11,6 +11,13 @@ import { drawGraph } from "./draw-graph";
 const drawingOf = (header: string, values: (number | null)[]) =>
   cheerio.load(drawGraph({ header, values }), { xml: true });
 
+// Where the points were drawn, in the order they appear in the picture.
+// In SVG, y grows downwards: a smaller y is higher up.
+const pointsOf = ($: cheerio.CheerioAPI) =>
+  $("circle.point")
+    .toArray()
+    .map((point) => ({ x: Number($(point).attr("cx")), y: Number($(point).attr("cy")) }));
+
 describe("Drawing the graph of a column", () => {
   it("shows the header of the column as the title", () => {
     const $ = drawingOf("Mark", [1.46, 1.485]);
@@ -25,5 +32,39 @@ describe("Drawing the graph of a column", () => {
 
     expect($("text.title").text()).toBe('Gain <b> & "loss"');
     expect($("b")).toHaveLength(0);
+  });
+
+  describe("places one point for each value", () => {
+    const points = pointsOf(drawingOf("Mark", [1.5, 2.1, 1.2]));
+    const [first, second, third] = points;
+
+    it("draws as many points as there are values", () => {
+      expect(points).toHaveLength(3);
+    });
+
+    it("puts the rows from left to right, evenly spaced", () => {
+      expect(second!.x).toBeGreaterThan(first!.x);
+      expect(third!.x - second!.x).toBeCloseTo(second!.x - first!.x);
+    });
+
+    it("puts a larger value higher up", () => {
+      expect(second!.y).toBeLessThan(first!.y);
+      expect(third!.y).toBeGreaterThan(first!.y);
+    });
+
+    it("keeps the distance between heights in proportion to the values", () => {
+      // 2.1 is 0.9 above 1.2, and 1.5 is 0.3 above it: three times as far.
+      expect(third!.y - second!.y).toBeCloseTo(3 * (third!.y - first!.y));
+    });
+
+    it("keeps every point inside the picture", () => {
+      expect(points).not.toHaveLength(0);
+      for (const { x, y } of points) {
+        expect(x).toBeGreaterThan(0);
+        expect(x).toBeLessThan(960);
+        expect(y).toBeGreaterThan(0);
+        expect(y).toBeLessThan(540);
+      }
+    });
   });
 });
