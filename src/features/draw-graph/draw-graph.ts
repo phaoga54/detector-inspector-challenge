@@ -16,9 +16,13 @@ interface Point {
   y: number;
 }
 
-// How many labelled levels the value axis has. More would crowd a picture
-// of this size.
+// About how many labelled levels the value axis has. Rounding the levels
+// may add one or two; more would crowd a picture of this size.
 const VALUE_LABELS = 5;
+
+// Arithmetic on decimals is a hair off: 1.4 / 0.2 comes out just under 7.
+// This much is forgiven before a value counts as past a level.
+const ROUNDING_SLACK = 1e-9;
 
 // The most labels the row axis has. A label under every one of 241 rows
 // would be an unreadable smear.
@@ -30,8 +34,10 @@ const MOST_DECIMALS = 12;
 
 /** Where a row and a value fall inside the plot. */
 interface Scale {
-  lowest: number;
-  highest: number;
+  /** The values of the labelled levels, top first. */
+  levels: number[];
+  /** How far apart the levels are; 0 when all values are the same. */
+  step: number;
   xOf(row: number): number;
   yOf(value: number): number;
 }
@@ -70,9 +76,9 @@ export function drawGraph(column: NumericColumn): string {
 /**
  * Works out where rows and values fall inside the plot.
  *
- * Rows run from left to right in the order of the table. The smallest value
- * sits on the bottom edge of the plot and the largest on the top edge, so
- * the graph uses the whole height whatever the size of the numbers.
+ * Rows run from left to right in the order of the table. The value axis
+ * runs between two round levels, the nearest ones that enclose every value,
+ * so the graph uses the height of the plot whatever the size of the numbers.
  */
 function scaleFor(values: (number | null)[]): Scale {
   // Not Math.min(...values): spreading a very long column into arguments
@@ -85,9 +91,15 @@ function scaleFor(values: (number | null)[]): Scale {
     if (value > highest) highest = value;
   }
 
+  const step = roundStep((highest - lowest) / (VALUE_LABELS - 1));
+  // With equal values there is no step: one level, at the value itself.
+  const bottom = step === 0 ? lowest : Math.floor(lowest / step + ROUNDING_SLACK) * step;
+  const top = step === 0 ? highest : Math.ceil(highest / step - ROUNDING_SLACK) * step;
+  const levelCount = step === 0 ? 1 : Math.round((top - bottom) / step) + 1;
+
   return {
-    lowest,
-    highest,
+    levels: Array.from({ length: levelCount }, (_, index) => top - index * step),
+    step,
     // With one row there is no distance between rows, and with equal values
     // there is no distance between heights. Dividing by that zero would
     // place nothing, so such a column is drawn in the middle instead.
@@ -100,25 +112,28 @@ function scaleFor(values: (number | null)[]): Scale {
     // SVG counts y from the top, so a larger value gets a smaller y.
     yOf: (value) =>
       rounded(
-        highest === lowest
+        top === bottom
           ? (PLOT.top + PLOT.bottom) / 2
-          : PLOT.bottom - ((value - lowest) * (PLOT.bottom - PLOT.top)) / (highest - lowest),
+          : PLOT.bottom - ((value - bottom) * (PLOT.bottom - PLOT.top)) / (top - bottom),
       ),
   };
 }
 
-/** Level lines across the plot, each labelled with its value, top first. */
-function valueAxis({ lowest, highest, yOf }: Scale): string[] {
-  // Equal values share one level, so one label says it all.
-  const levels =
-    highest === lowest
-      ? [highest]
-      : Array.from(
-          { length: VALUE_LABELS },
-          (_, index) => highest - (index * (highest - lowest)) / (VALUE_LABELS - 1),
-        );
+/**
+ * Rounds a distance up to the next 1, 2, 2.5 or 5 times a power of ten:
+ * 0.1575 becomes 0.2, and 2,057,750,000 becomes 2,500,000,000. Levels that
+ * far apart fall on numbers a reader can take in at a glance.
+ */
+function roundStep(distance: number): number {
+  if (!(distance > 0)) return 0;
+  const powerOfTen = 10 ** Math.floor(Math.log10(distance));
+  const multiple = [1, 2, 2.5, 5, 10].find((m) => m * powerOfTen >= distance * (1 - ROUNDING_SLACK));
+  return (multiple ?? 10) * powerOfTen;
+}
 
-  const decimals = decimalsToTellApart((highest - lowest) / (VALUE_LABELS - 1));
+/** Level lines across the plot, each labelled with its value, top first. */
+function valueAxis({ levels, step, yOf }: Scale): string[] {
+  const decimals = decimalsToTellApart(step);
 
   return levels.flatMap((value) => [
     `<line class="grid" x1="${PLOT.left}" y1="${yOf(value)}" x2="${PLOT.right}" y2="${yOf(value)}" stroke="${GRID_COLOUR}"/>`,
