@@ -256,13 +256,14 @@ describe("Reading a number from a table cell", () => {
     },
   );
 
-  // "12:30:00 pm" is a time of day, not a duration.
-  it.each([["12:30:00 pm"], ["2:01:39 h"], ["3:43.13 min"]])(
-    "a word after a time makes the cell unreadable: %j → null",
-    (cellText) => {
-      expect(parseNumber(cellText)).toBeNull();
-    },
-  );
+  // The marathon table marks mixed and women-only races after the time.
+  it.each([
+    ["2:15:25 Mx", 8125],
+    ["2:17:42 Wo", 8262],
+    ["2:01:39 h", 7299],
+  ])("a marker or unit after a time is ignored: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 
   it.each([["2:1"], ["16:9"], ["1:02:3"], ["1:02:03:04"], ["1:2:03"]])(
     "digits around a colon that do not form a time are not a value: %j → null",
