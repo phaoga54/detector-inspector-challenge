@@ -201,4 +201,14 @@ describe("Reading a number from a table cell", () => {
   ])("a unit may be squared or cubed: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  // Wikipedia writes km² as "km" plus a raised 2, which reaches the program
+  // as the plain text "km2".
+  it.each([
+    ["100 km2", 100],
+    ["5 m3", 5],
+    ["3 m3/s", 3],
+  ])("the power of a unit may be written as a plain 2 or 3: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
