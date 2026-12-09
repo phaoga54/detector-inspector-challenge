@@ -248,4 +248,11 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it.each([["1:75.5"], ["1:61:00"], ["1:02:60"]])(
+    "minutes and seconds stop at 59: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
