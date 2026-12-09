@@ -297,4 +297,11 @@ describe("Reading a number from a table cell", () => {
   ])("after a currency symbol a single letter is a scale: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBeCloseTo(expected, 3);
   });
+
+  it.each([
+    ["5k", 5000],
+    ["12.5K", 12500],
+  ])("a k written against the number is a thousand: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
