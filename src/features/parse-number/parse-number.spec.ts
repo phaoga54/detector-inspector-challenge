@@ -285,4 +285,16 @@ describe("Reading a number from a table cell", () => {
   ])("a scale word after the number multiplies it: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBeCloseTo(expected, 3);
   });
+
+  // One letter is not enough to tell a scale from a unit: "5 m" is five
+  // metres. After a currency symbol it can only be a scale.
+  it.each([
+    ["£5m", 5e6],
+    ["$3k", 3000],
+    ["US$2.5B", 2.5e9],
+    ["€4 M", 4e6],
+    ["$1.1T", 1.1e12],
+  ])("after a currency symbol a single letter is a scale: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBeCloseTo(expected, 3);
+  });
 });
