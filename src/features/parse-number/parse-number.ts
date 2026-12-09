@@ -89,34 +89,79 @@ const MONTH =
   /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
 
 const VALUE_SHAPE = new RegExp(
-  `^(?<minusBefore>${MINUS})${CURRENCY_CODE}(?<symbol>${SYMBOL})(?<minusAfter>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`,
+  `^(?<minusBefore>${MINUS})(?<currencyCode>${CURRENCY_CODE})(?<symbol>${SYMBOL})(?<minusAfter>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`,
   "u",
 );
+
+/** What a cell holds: the number to plot and what it is measured in. */
+interface Reading {
+  value: number;
+  unit: string | null;
+}
 
 /**
  * Turns the text of one table cell into the number to plot, or null when the
  * cell holds no value.
  */
 export function parseNumber(cellText: string): number | null {
+  return read(cellText)?.value ?? null;
+}
+
+/**
+ * Says what the number in a cell is measured in: "m", "%", "US$", or
+ * "seconds" for a time. Null when the number is bare or the cell holds no
+ * value.
+ */
+export function unitOf(cellText: string): string | null {
+  return read(cellText)?.unit ?? null;
+}
+
+function read(cellText: string): Reading | null {
   const match = tidy(cellText).match(VALUE_SHAPE);
   if (match === null) return null;
 
-  const { minusBefore, symbol, minusAfter, number, unit } = match.groups as Record<
+  const { minusBefore, currencyCode, symbol, minusAfter, number, unit } = match.groups as Record<
     string,
     string
   >;
   if (!isUnit(unit!)) return null;
+  const isTime = number!.includes(":");
   // "12:30:00 pm" is a time of day, not a duration.
-  if (number!.includes(":") && AM_OR_PM.test(unit!)) return null;
+  if (isTime && AM_OR_PM.test(unit!)) return null;
   // Two minus signs are not a negative number written twice.
   if (minusBefore && minusAfter) return null;
 
-  const written = number!.includes(":") ? secondsIn(number!) : Number(number!.replaceAll(",", ""));
-  const value = written * scaleIn(unit!, /\p{Sc}/u.test(symbol!));
+  const currency = symbol!.match(/\p{Sc}/u)?.[0];
+  const scale = scaleIn(unit!, currency !== undefined);
+  const written = isTime ? secondsIn(number!) : Number(number!.replaceAll(",", ""));
+  const value = written * scale;
   // A run of several hundred digits becomes Infinity, which cannot be plotted.
   if (!Number.isFinite(value)) return null;
 
-  return minusBefore || minusAfter ? -value : value;
+  return {
+    value: minusBefore || minusAfter ? -value : value,
+    unit: unitFrom({ isTime, currency, currencyCode: currencyCode!, scale, text: unit! }),
+  };
+}
+
+/**
+ * Names the unit of a value from the parts of its cell.
+ *
+ * A time has been turned into seconds, whatever followed it. Money is
+ * named by its symbol. A scale word such as "million" is not a unit: it has
+ * already been multiplied into the value.
+ */
+function unitFrom(cell: {
+  isTime: boolean;
+  currency: string | undefined;
+  currencyCode: string;
+  scale: number;
+  text: string;
+}): string | null {
+  if (cell.isTime) return "seconds";
+  if (cell.currency !== undefined) return cell.currencyCode + cell.currency;
+  if (cell.scale !== 1) return null;
+  return cell.text.trim() || null;
 }
 
 /** The number that a scale word after the value stands for, or 1. */
