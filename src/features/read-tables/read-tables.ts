@@ -15,10 +15,26 @@ export function readTables(html: string): Table[] {
       .toArray()
       .map((cell) => $(cell).text().trim());
 
+  // A header row is made only of header cells. A body row may start with
+  // one too (<th scope="row">), so one header cell is not enough.
+  const isHeaderRow = (row: Element) => {
+    const cells = $(row).children("th, td");
+    return cells.length > 0 && cells.filter("td").length === 0;
+  };
+
   return $("table")
     .toArray()
-    .map((table) => {
-      const [headerRow, ...bodyRows] = $(table).find("tr").toArray();
-      return { headers: textsOf(headerRow), rows: bodyRows.map(textsOf) };
+    .flatMap((table) => {
+      const rows = $(table).find("tr").toArray();
+      const headerIndex = rows.findIndex(isHeaderRow);
+      // No header row: the table lays out a notice box, not data.
+      if (headerIndex === -1) return [];
+
+      return [
+        {
+          headers: textsOf(rows[headerIndex]),
+          rows: rows.slice(headerIndex + 1).map(textsOf),
+        },
+      ];
     });
 }
