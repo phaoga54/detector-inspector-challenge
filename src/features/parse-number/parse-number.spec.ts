@@ -161,4 +161,12 @@ describe("Reading a number from a table cell", () => {
   ])("a currency code before the currency symbol is ignored: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  it.each([
+    ["-$5", -5],
+    ["−$5", -5],
+    ["-US$1,200", -1200],
+  ])("the minus sign may come before the symbol: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
