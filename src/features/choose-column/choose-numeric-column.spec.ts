@@ -107,4 +107,16 @@ describe("Choosing the numeric column to plot", () => {
       values: [10.6, null, 10.4, 10.3],
     });
   });
+
+  it("does not choose a text column in which a few cells happen to be numbers", () => {
+    const bookTitles = table(["Title"], ["1984"], ["Dune"], ["Emma"], ["Ulysses"]);
+
+    expect(chooseNumericColumn([bookTitles])).toBeNull();
+  });
+
+  it("does not choose a column in which exactly half of the cells are numbers", () => {
+    const halfAndHalf = table(["Notes"], ["12"], ["none"]);
+
+    expect(chooseNumericColumn([halfAndHalf])).toBeNull();
+  });
 });
