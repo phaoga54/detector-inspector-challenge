@@ -69,6 +69,9 @@ export function parseNumber(cellText: string): number | null {
 
   const { minusBefore, minusAfter, number, unit } = match.groups as Record<string, string>;
   if (!isUnit(unit!)) return null;
+  // A time carries its own units. A word after it changes what it means:
+  // "12:30:00 pm" is a time of day, not a duration.
+  if (number!.includes(":") && /\p{L}/u.test(unit!)) return null;
   // Two minus signs are not a negative number written twice.
   if (minusBefore && minusAfter) return null;
 
