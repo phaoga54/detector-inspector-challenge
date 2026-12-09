@@ -6,7 +6,17 @@ const USER_AGENT = "wikipedia-table-plotter/0.1 (coding challenge)";
  */
 export async function fetchPage(input: string): Promise<string> {
   const url = webAddressFrom(input);
-  const response = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+
+  let response: Response;
+  try {
+    response = await fetch(url, { headers: { "user-agent": USER_AGENT } });
+  } catch {
+    // fetch reports a refused connection and an unknown host in technical
+    // terms that differ between systems. The user can act on the same
+    // advice in both cases.
+    throw new Error(`Could not reach ${url.host}. Check the address and your internet connection.`);
+  }
+
   if (!response.ok) {
     throw new Error(
       `The page could not be fetched: the server answered ${response.status} ${response.statusText}.`,
