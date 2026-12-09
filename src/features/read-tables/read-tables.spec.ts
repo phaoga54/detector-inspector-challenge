@@ -81,4 +81,25 @@ describe("Reading the tables of a page", () => {
       expect(readTables(html)[0]?.rows).toEqual([["1.46 m"]]);
     });
   });
+
+  describe("reads a cell as the reader of the page sees it", () => {
+    const onlyCell = (cellHtml: string) =>
+      readTables(`<table><tr><th>Mark</th></tr><tr><td>${cellHtml}</td></tr></table>`)[0]
+        ?.rows[0]?.[0];
+
+    // Wikipedia puts the style sheet of its fraction template inside the
+    // first cell that uses it. On the challenge page that is the first Mark.
+    it("leaves out a style sheet or a script placed inside the cell", () => {
+      expect(onlyCell("<style>.frac{white-space:nowrap}</style>1.46 m")).toBe("1.46 m");
+      expect(onlyCell("<script>track(7)</script>1.46 m")).toBe("1.46 m");
+    });
+
+    // A header such as "Mark[a]" would otherwise put the marker in the title
+    // of the graph and in the name of the image file.
+    it("leaves a footnote marker out of a header", () => {
+      const html = `<table><tr><th>Mark<sup class="reference">[a]</sup></th></tr><tr><td>1</td></tr></table>`;
+
+      expect(readTables(html)[0]?.headers).toEqual(["Mark"]);
+    });
+  });
 });
