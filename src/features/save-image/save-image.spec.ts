@@ -72,5 +72,11 @@ describe("Saving the image", () => {
       expect(name.length).toBeLessThanOrEqual(120);
       expect(name).toMatch(/ - 20261207-143005\.png$/);
     });
+
+    it("keeps brackets, spaces and letters of any alphabet", async () => {
+      expect(await nameFor("Length (km) Höhe 高さ")).toBe(
+        "Length (km) Höhe 高さ - 20261207-143005.png",
+      );
+    });
   });
 });
