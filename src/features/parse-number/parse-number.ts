@@ -26,8 +26,12 @@ const MINUS = "-?";
 // a typo; it is not 15.
 const WHOLE_PART = "(?:\\d{1,3}(?:,\\d{3})+|\\d+)";
 
-// ".371" counts: sports tables drop the leading zero.
-const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
+// A time: "2:01:39" or "3:43.13".
+const TIME = "\\d+(?::\\d\\d){1,2}(?:\\.\\d+)?";
+
+// ".371" counts: sports tables drop the leading zero. TIME comes first so
+// that "2:01:39" is read whole, not as a 2 followed by something else.
+const NUMBER = `(?:${TIME}|${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 
 // Anything may follow the number here; isUnit() decides whether it is a unit.
 const UNIT = ".*";
@@ -64,11 +68,20 @@ export function parseNumber(cellText: string): number | null {
   // Two minus signs are not a negative number written twice.
   if (minusBefore && minusAfter) return null;
 
-  const value = Number(number!.replaceAll(",", ""));
+  const value = number!.includes(":") ? secondsIn(number!) : Number(number!.replaceAll(",", ""));
   // A run of several hundred digits becomes Infinity, which cannot be plotted.
   if (!Number.isFinite(value)) return null;
 
   return minusBefore || minusAfter ? -value : value;
+}
+
+/**
+ * Turns a time into seconds, the one unit that puts "3:43.13" and "2:01:39"
+ * on the same scale. Three parts are hours, minutes and seconds; two parts
+ * are minutes and seconds.
+ */
+function secondsIn(time: string): number {
+  return time.split(":").reduce((total, part) => total * 60 + Number(part), 0);
 }
 
 /**
