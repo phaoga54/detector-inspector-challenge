@@ -25,4 +25,19 @@ describe("Choosing the numeric column to plot", () => {
       values: [1.46, 1.485, 1.524],
     });
   });
+
+  // The graph breaks its line at a gap. If the gap were dropped, the points
+  // after it would shift left and no longer line up with their rows.
+  it("keeps an empty cell in its place as a gap", () => {
+    const withGap = table(["Mark"], ["1.46 m"], ["1.485 m"], [""], ["1.60 m"]);
+
+    expect(chooseNumericColumn([withGap])?.values).toEqual([1.46, 1.485, null, 1.6]);
+  });
+
+  // Wikipedia leaves cells out at the end of a row.
+  it("treats a cell missing from a short row as a gap", () => {
+    const shortRow = table(["Athlete", "Mark"], ["Nancy Voorhees", "1.46 m"], ["Elizabeth Stine"]);
+
+    expect(chooseNumericColumn([shortRow])?.values).toEqual([1.46, null]);
+  });
 });
