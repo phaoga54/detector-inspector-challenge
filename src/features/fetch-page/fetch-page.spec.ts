@@ -67,4 +67,14 @@ describe("Fetching the page at a URL", () => {
       await expect(fetchPage("not a url")).rejects.toThrow('"not a url"');
     });
   });
+
+  describe("when the server does not give the page", () => {
+    it("reports the status code when the server refuses", async () => {
+      const url = await serverThat((_request, response) => {
+        response.writeHead(404).end("Not found");
+      });
+
+      await expect(fetchPage(url)).rejects.toThrow(/404 Not Found/);
+    });
+  });
 });
