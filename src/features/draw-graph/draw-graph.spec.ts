@@ -195,6 +195,24 @@ describe("Drawing the graph of a column", () => {
       expect(new Set(labels).size).toBe(labels.length);
       expect(labels.length).toBeGreaterThanOrEqual(4);
     });
+
+    it("uses the values themselves as the outer levels when they are round", () => {
+      const labels = textsOf(drawingOf("Mark", [1.4, 2.2]), "text.value-label");
+
+      expect(labels).toEqual(["2.2", "2", "1.8", "1.6", "1.4"]);
+    });
+
+    it.each([
+      ["a narrow range", [1.46, 2.09]],
+      ["a wide range", [3, 9_870]],
+      ["negative values", [-42.5, -3.1]],
+      ["values on both sides of zero", [-7, 12]],
+    ])("keeps the number of levels between four and seven for %s", (_name, values) => {
+      const labels = textsOf(drawingOf("Value", values), "text.value-label");
+
+      expect(labels.length).toBeGreaterThanOrEqual(4);
+      expect(labels.length).toBeLessThanOrEqual(7);
+    });
   });
 
   describe("labels the row axis so a point can be traced back to its row", () => {
