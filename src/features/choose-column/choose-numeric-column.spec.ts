@@ -202,4 +202,27 @@ describe("Choosing the numeric column to plot", () => {
 
     expect(chooseNumericColumn([sections])?.header).toBe("Pages");
   });
+
+  // A column of years is full of numbers, so it wins on any page that lists
+  // things by year. But it says when, not how much: plotted against the row
+  // number it is a line going up, whatever the table is about.
+  describe("does not choose a column of years", () => {
+    it("skips the years and chooses the measurement beside them", () => {
+      const films = table(
+        ["Year", "Gross"],
+        ["1915", "$20,000,000"],
+        ["1916", ""],
+        ["1917", "$8,000,000"],
+        ["1918", "$7,000,000"],
+      );
+
+      expect(chooseNumericColumn([films])?.header).toBe("Gross");
+    });
+
+    it("skips years that carry a footnote marker", () => {
+      const laureates = table(["Year", "Laureate"], ["1901[a]", "Röntgen"], ["1902", "Lorentz"]);
+
+      expect(chooseNumericColumn([laureates])).toBeNull();
+    });
+  });
 });
