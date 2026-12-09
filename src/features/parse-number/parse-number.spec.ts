@@ -220,4 +220,8 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  it("a number too large to plot holds no value", () => {
+    expect(parseNumber("9".repeat(400))).toBeNull();
+  });
 });
