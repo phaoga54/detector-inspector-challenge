@@ -35,7 +35,13 @@ const TIME = `\\d+(?::${SIXTIETH}:${SIXTIETH}(?:\\.\\d+)?|:${SIXTIETH}\\.\\d+)`;
 
 // ".371" counts: sports tables drop the leading zero. TIME comes first so
 // that "2:01:39" is read whole, not as a 2 followed by something else.
-const NUMBER = `(?:${TIME}|${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
+const DECIMAL = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
+
+// "1.2e3" is 1.2 × 10³. Without this the "e3" would pass for a unit, and
+// the cell would be plotted as 1.2.
+const EXPONENT = "(?:[eE][+\\-]?\\d+)?";
+
+const NUMBER = `(?:${TIME}|${DECIMAL}${EXPONENT})`;
 
 // Anything may follow the number here; isUnit() decides whether it is a unit.
 const UNIT = ".*";
