@@ -40,4 +40,16 @@ describe("Choosing the numeric column to plot", () => {
 
     expect(chooseNumericColumn([shortRow])?.values).toEqual([1.46, null]);
   });
+
+  // The column with the most numbers gives the fullest graph.
+  it("chooses the column with the most numbers when several hold numbers", () => {
+    const twoNumericColumns = table(
+      ["Wind", "Time"],
+      ["", "10.6"],
+      ["0.4", "10.4"],
+      ["", "10.3"],
+    );
+
+    expect(chooseNumericColumn([twoNumericColumns])?.header).toBe("Time");
+  });
 });
