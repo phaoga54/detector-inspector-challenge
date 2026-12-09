@@ -122,5 +122,11 @@ describe("Reading the tables of a page", () => {
       expect(onlyCell("<div>3</div><div>4</div>")).toBe("3 4");
       expect(onlyCell("<p>5</p><p>6</p>")).toBe("5 6");
     });
+
+    // Control characters show nothing on the page, but they are not allowed
+    // in a picture or in the name of a file.
+    it("leaves out control characters", () => {
+      expect(onlyCell("Ma&#1;rk&#27;")).toBe("Mark");
+    });
   });
 });
