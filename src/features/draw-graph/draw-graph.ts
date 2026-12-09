@@ -49,8 +49,14 @@ export function drawGraph(column: NumericColumn): string {
  */
 function placePoints(values: (number | null)[]): (Point | null)[] {
   const numbers = values.filter((value) => value !== null);
-  const lowest = Math.min(...numbers);
-  const highest = Math.max(...numbers);
+  // Not Math.min(...numbers): spreading a very long column into arguments
+  // overflows the call stack.
+  let lowest = Infinity;
+  let highest = -Infinity;
+  for (const number of numbers) {
+    if (number < lowest) lowest = number;
+    if (number > highest) highest = number;
+  }
 
   // With one row there is no distance between rows, and with equal values
   // there is no distance between heights. Dividing by that zero would place
