@@ -1,6 +1,11 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+// Characters that a file name cannot hold on Windows, macOS or Linux, plus
+// the control characters.
+// eslint-disable-next-line no-control-regex -- matching control characters is the purpose of this pattern
+const NOT_FOR_FILE_NAMES = /[<>:"/\\|?*\u0000-\u001f]/g;
+
 /**
  * Writes the image into the folder and returns the path of the file.
  *
@@ -13,9 +18,20 @@ export async function saveImage(
   madeAt: Date,
   image: Buffer,
 ): Promise<string> {
-  const path = join(folder, `${header} - ${timestamp(madeAt)}.png`);
+  const path = join(folder, `${safeForFileName(header)} - ${timestamp(madeAt)}.png`);
   await writeFile(path, image);
   return path;
+}
+
+/** The header comes from a web page, so it is made safe before use. */
+function safeForFileName(header: string): string {
+  return (
+    header
+      .replace(NOT_FOR_FILE_NAMES, "-")
+      // Windows drops dots and spaces from the ends of a name, and a name
+      // that starts with dots points at another folder.
+      .replace(/^[.\s]+|[.\s]+$/g, "")
+  );
 }
 
 /** The local date and time as "YYYYMMDD-HHmmss", which sorts by age. */
