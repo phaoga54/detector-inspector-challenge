@@ -27,6 +27,10 @@ const NUMBER = `(?:${WHOLE_PART}(?:\\.\\d+)?|\\.\\d+)`;
 // if it were read, as in "1,5" or "5 ft 10 in".
 const UNIT = "\\D*";
 
+// English month names, in full or shortened, with an optional full stop.
+const MONTH =
+  /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?$/i;
+
 const VALUE_SHAPE = new RegExp(`^${SYMBOL}(?<minus>${MINUS})(?<number>${NUMBER})(?<unit>${UNIT})$`, "u");
 
 /**
@@ -49,11 +53,15 @@ export function parseNumber(cellText: string): number | null {
  *
  * A unit is at most one word: "ft", "km/h", "°C". Several words make a
  * title that happens to start with a number, such as "432 Park Avenue" or
- * "2001: A Space Odyssey".
+ * "2001: A Space Odyssey". The one word must not be a month name.
  */
 function isUnit(textAfterNumber: string): boolean {
   const words = textAfterNumber.split(/\s+/).filter((part) => /\p{L}/u.test(part));
-  return words.length <= 1;
+  if (words.length > 1) return false;
+
+  // "20 May" has the shape of a value with the unit "May", but it is a date.
+  const word = words[0];
+  return word === undefined || !MONTH.test(word);
 }
 
 /** Removes the parts of a cell that are not part of its value. */
