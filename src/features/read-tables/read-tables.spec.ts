@@ -101,5 +101,13 @@ describe("Reading the tables of a page", () => {
 
       expect(readTables(html)[0]?.headers).toEqual(["Mark"]);
     });
+
+    // A hidden sort key such as "07000" makes the column sort correctly. It
+    // is not shown, and read as text it would turn "7 m" into "070007 m".
+    it("leaves out text that is hidden on the page", () => {
+      expect(onlyCell('<span style="display:none">07000</span>7 m')).toBe("7 m");
+      expect(onlyCell('<span style="display: none;">07000</span>7 m')).toBe("7 m");
+      expect(onlyCell("<span hidden>0042</span>42")).toBe("42");
+    });
   });
 });
