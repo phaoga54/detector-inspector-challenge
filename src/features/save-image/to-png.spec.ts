@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { drawGraph } from "../draw-graph";
 import { toPng } from "./to-png";
 
 /**
@@ -24,5 +25,13 @@ describe("Turning the picture into a PNG image", () => {
 
     expect(image.readUInt32BE(16)).toBe(960);
     expect(image.readUInt32BE(20)).toBe(540);
+  });
+
+  // The two steps were written apart; this is the one place that checks
+  // the picture drawn by one is a picture the other accepts.
+  it("accepts the picture that drawGraph makes", () => {
+    const graph = drawGraph({ header: 'Gain <b> & "loss"\u0001', values: [1.46, null, 2.09] });
+
+    expect(toPng(graph).subarray(0, PNG_SIGNATURE.length)).toEqual(PNG_SIGNATURE);
   });
 });
