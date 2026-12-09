@@ -68,4 +68,13 @@ describe("Reading a number from a table cell", () => {
   ])("a unit after the number is ignored: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  // A date, a range and a compound measurement all contain numbers, but none
+  // of them is a single value that can be placed on a graph.
+  it.each([["20 May 1922"], ["1922–1925"], ["1922-1925"], ["5 ft 10 in"], ["3 × 4"]])(
+    "a cell with more than one number is not a value: %j → null",
+    (cellText) => {
+      expect(parseNumber(cellText)).toBeNull();
+    },
+  );
 });
