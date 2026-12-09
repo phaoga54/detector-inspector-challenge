@@ -142,16 +142,17 @@ describe("Drawing the graph of a column", () => {
         .toArray()
         .map((label) => $(label).text());
 
-    it("labels levels from the highest value down to the lowest", () => {
+    // Levels at the exact lowest and highest value read "1.46, 1.618, 1.775".
+    // Round levels can be read at a glance, and a point between two of them
+    // can be judged by eye.
+    it("labels round levels, from just above the highest value to just below the lowest", () => {
       const labels = textsOf(drawingOf("Mark", [1.46, 1.8, 2.09]), "text.value-label");
 
-      expect(labels.at(0)).toBe("2.09");
-      expect(labels.at(-1)).toBe("1.46");
-      expect(labels.length).toBeGreaterThan(2);
+      expect(labels).toEqual(["2.2", "2", "1.8", "1.6", "1.4"]);
     });
 
     it("draws each level at the height of the value it names", () => {
-      const $ = drawingOf("Mark", [1.46, 2.09]);
+      const $ = drawingOf("Mark", [1.4, 2.2]);
       const [lowest, highest] = pointsOf($);
       const levelHeights = $("line.grid")
         .toArray()
@@ -161,19 +162,24 @@ describe("Drawing the graph of a column", () => {
       expect(levelHeights.at(-1)).toBe(lowest!.y);
     });
 
-    it("writes large values with thousands separators", () => {
+    it("writes large levels with thousands separators", () => {
       const labels = textsOf(drawingOf("Population", [1_000_000, 8_232_000_000]), "text.value-label");
 
-      expect(labels.at(0)).toBe("8,232,000,000");
-      expect(labels.at(-1)).toBe("1,000,000");
+      expect(labels).toEqual([
+        "10,000,000,000",
+        "7,500,000,000",
+        "5,000,000,000",
+        "2,500,000,000",
+        "0",
+      ]);
     });
 
-    // Arithmetic on decimals leaves tails: the level below 1.1 comes out as
-    // 0.9000000000000001. Written in full it would run off the picture.
-    it("writes a level between two values without a tail of digits", () => {
+    // Arithmetic on decimals leaves tails: three steps of 0.2 come out as
+    // 0.6000000000000001. Written in full it would run off the picture.
+    it("writes a level without a tail of digits", () => {
       const labels = textsOf(drawingOf("Mark", [0.3, 1.1]), "text.value-label");
 
-      expect(labels).toEqual(["1.1", "0.9", "0.7", "0.5", "0.3"]);
+      expect(labels).toEqual(["1.2", "1", "0.8", "0.6", "0.4", "0.2"]);
     });
 
     // Labels that all read the same tell the reader nothing. Each range
@@ -187,7 +193,7 @@ describe("Drawing the graph of a column", () => {
       const labels = textsOf(drawingOf("Value", values), "text.value-label");
 
       expect(new Set(labels).size).toBe(labels.length);
-      expect(labels).toHaveLength(5);
+      expect(labels.length).toBeGreaterThanOrEqual(4);
     });
   });
 
