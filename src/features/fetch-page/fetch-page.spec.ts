@@ -1,6 +1,7 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, describe, expect, it } from "@jest/globals";
+import { UserError } from "../../shared/errors";
 import { fetchPage } from "./fetch-page";
 
 /**
@@ -175,5 +176,14 @@ describe("Fetching the page at a URL", () => {
 
       expect(await fetchPage(url)).toBe("<th>Größe</th>");
     });
+  });
+
+  // The command line prints a UserError as it is and treats anything else
+  // as a bug, so every way of not getting the page must be one.
+  it.each([
+    ["a bad address", "not a url"],
+    ["an unreachable server", "http://127.0.0.1:1/"],
+  ])("reports %s as an error the user can act on", async (_name, input) => {
+    await expect(fetchPage(input)).rejects.toBeInstanceOf(UserError);
   });
 });
