@@ -106,6 +106,10 @@ export function parseNumber(cellText: string): number | null {
 
 /** The number that a scale word after the value stands for, or 1. */
 function scaleIn(textAfterNumber: string, isMoney: boolean): number {
+  // "5k": a k written right against the number. With a space, "5 K" is five
+  // kelvin.
+  if (/^k(?!\p{L})/iu.test(textAfterNumber)) return 1e3;
+
   const word = textAfterNumber.match(/\p{L}+/u)?.[0].toLowerCase() ?? "";
   return SCALE_WORDS[word] ?? (isMoney ? SCALE_LETTERS_AFTER_MONEY[word] : undefined) ?? 1;
 }
