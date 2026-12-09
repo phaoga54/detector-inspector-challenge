@@ -134,4 +134,31 @@ describe("Drawing the graph of a column", () => {
 
     expect(pointsOf(drawingOf("Count", values))).toHaveLength(200_000);
   });
+
+  // Without a scale the picture shows a shape but no values.
+  describe("labels the value axis so the values can be read off", () => {
+    const textsOf = ($: cheerio.CheerioAPI, selector: string) =>
+      $(selector)
+        .toArray()
+        .map((label) => $(label).text());
+
+    it("labels levels from the highest value down to the lowest", () => {
+      const labels = textsOf(drawingOf("Mark", [1.46, 1.8, 2.09]), "text.value-label");
+
+      expect(labels.at(0)).toBe("2.09");
+      expect(labels.at(-1)).toBe("1.46");
+      expect(labels.length).toBeGreaterThan(2);
+    });
+
+    it("draws each level at the height of the value it names", () => {
+      const $ = drawingOf("Mark", [1.46, 2.09]);
+      const [lowest, highest] = pointsOf($);
+      const levelHeights = $("line.grid")
+        .toArray()
+        .map((line) => Number($(line).attr("y1")));
+
+      expect(levelHeights.at(0)).toBe(highest!.y);
+      expect(levelHeights.at(-1)).toBe(lowest!.y);
+    });
+  });
 });
