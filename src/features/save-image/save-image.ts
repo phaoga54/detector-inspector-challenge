@@ -6,6 +6,10 @@ import { join } from "node:path";
 // eslint-disable-next-line no-control-regex -- matching control characters is the purpose of this pattern
 const NOT_FOR_FILE_NAMES = /[<>:"/\\|?*\u0000-\u001f]/g;
 
+// Room for the header in the name. File systems stop at 255 bytes, and a
+// letter outside ASCII takes up to four of them.
+const MAX_HEADER_LENGTH = 60;
+
 /**
  * Writes the image into the folder and returns the path of the file.
  *
@@ -29,7 +33,9 @@ function safeForFileName(header: string): string {
     .replace(NOT_FOR_FILE_NAMES, "-")
     // Windows drops dots and spaces from the ends of a name, and a name
     // that starts with dots points at another folder.
-    .replace(/^[.\s]+|[.\s]+$/g, "");
+    .replace(/^[.\s]+|[.\s]+$/g, "")
+    .slice(0, MAX_HEADER_LENGTH)
+    .trim();
   return safe === "" ? "column" : safe;
 }
 
