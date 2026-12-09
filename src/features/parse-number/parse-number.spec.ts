@@ -39,4 +39,12 @@ describe("Reading a number from a table cell", () => {
   ])("a number is read however it is typed: %j → %d", (cellText, expected) => {
     expect(parseNumber(cellText)).toBe(expected);
   });
+
+  it.each([
+    ["5,312,000", 5312000],
+    ["2,946.66", 2946.66],
+    ["-1,200", -1200],
+  ])("thousands separators are ignored: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBe(expected);
+  });
 });
