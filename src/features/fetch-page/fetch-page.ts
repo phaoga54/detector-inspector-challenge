@@ -8,6 +8,14 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 // "charset=ISO-8859-1", with or without quotes.
 const CHARSET = /charset\s*=\s*["']?([\w-]+)/i;
 
+// <meta charset="..."> and the older <meta http-equiv="Content-Type"
+// content="text/html; charset=...">.
+const META_CHARSET = /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i;
+
+// How much of the page is searched for that tag. The HTML standard asks
+// for it within the first 1024 bytes.
+const TOP_OF_PAGE_BYTES = 1024;
+
 interface Options {
   /** How long to wait for the whole page. The tests ask for less. */
   timeoutMs?: number;
@@ -52,7 +60,7 @@ export async function fetchPage(input: string, options: Options = {}): Promise<s
   try {
     // Not response.text(): it reads every page as UTF-8.
     const bytes = await response.arrayBuffer();
-    return decoderFor(response.headers.get("content-type") ?? "").decode(bytes);
+    return decoderFor(response.headers.get("content-type") ?? "", bytes).decode(bytes);
   } catch (error) {
     // The headers arrived, the rest did not.
     throw explain(
@@ -62,9 +70,16 @@ export async function fetchPage(input: string, options: Options = {}): Promise<s
   }
 }
 
-/** Picks the decoder for the character set the page is written in. */
-function decoderFor(contentType: string): TextDecoder {
-  const named = contentType.match(CHARSET)?.[1];
+/**
+ * Picks the decoder for the character set the page is written in.
+ *
+ * The server may name it in the Content-Type header. If it does not, the
+ * page may name it itself in a <meta> tag near the top, which can be read
+ * before the character set is known because the tag is plain ASCII.
+ */
+function decoderFor(contentType: string, page: ArrayBuffer): TextDecoder {
+  const top = new TextDecoder("latin1").decode(page.slice(0, TOP_OF_PAGE_BYTES));
+  const named = contentType.match(CHARSET)?.[1] ?? top.match(META_CHARSET)?.[1];
   try {
     return new TextDecoder(named ?? "utf-8");
   } catch {
