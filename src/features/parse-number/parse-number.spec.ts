@@ -321,4 +321,16 @@ describe("Reading a number from a table cell", () => {
       expect(parseNumber(cellText)).toBeNull();
     },
   );
+
+  // Spreadsheets and scientific tables write large and small numbers with an
+  // exponent: "1.2e3" is 1.2 × 10³.
+  it.each([
+    ["1.2e3", 1200],
+    ["1e5", 100000],
+    ["2.5E-3", 0.0025],
+    ["6.02e+23", 6.02e23],
+    ["4e−2", 0.04],
+  ])("an exponent written with e is part of the number: %j → %d", (cellText, expected) => {
+    expect(parseNumber(cellText)).toBeCloseTo(expected, 9);
+  });
 });
